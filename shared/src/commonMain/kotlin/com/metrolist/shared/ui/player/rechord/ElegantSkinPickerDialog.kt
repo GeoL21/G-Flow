@@ -1,0 +1,185 @@
+/*
+ * Elegant — Skin & Vinyl Finish Picker Sheet.
+ * Licensed under GPL-3.0.
+ */
+
+package com.metrolist.shared.ui.player.rechord
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.metrolist.shared.ui.icons.MetrolistIcons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+@Composable
+fun ElegantSkinPickerDialog(
+    currentSkin: MetroChordPlayerSkin,
+    currentFinish: VinylDiscFinish,
+    accentColor: Color,
+    onSelectSkin: (MetroChordPlayerSkin) -> Unit,
+    onSelectFinish: (VinylDiscFinish) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .clip(RoundedCornerShape(26.dp))
+                .background(Color(0xFF17171A))
+                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(26.dp))
+                .padding(20.dp),
+        ) {
+            Text(
+                text = "Estilo de Reproductor · Elegant",
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Elige la estética del reproductor y el acabado del vinilo",
+                color = Color.White.copy(alpha = 0.62f),
+                fontSize = 12.5.sp,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            val skins: List<Pair<MetroChordPlayerSkin, ImageVector>> = listOf(
+                MetroChordPlayerSkin.VINYL to MetrolistIcons.Outlined.Album,
+                MetroChordPlayerSkin.PICTURE_DISC to MetrolistIcons.Outlined.Radio,
+                MetroChordPlayerSkin.POSTER to MetrolistIcons.Outlined.Lyrics,
+                MetroChordPlayerSkin.DEFAULT to MetrolistIcons.Outlined.MusicNote,
+            )
+
+            skins.forEach { (skin, icon) ->
+                val selected = skin == currentSkin
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) accentColor.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.04f))
+                        .border(
+                            width = 1.dp,
+                            color = if (selected) accentColor.copy(alpha = 0.55f) else Color.Transparent,
+                            shape = RoundedCornerShape(14.dp),
+                        )
+                        .clickable { onSelectSkin(skin) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (selected) accentColor else Color.White.copy(alpha = 0.72f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = skin.displayName,
+                        color = Color.White,
+                        fontSize = 14.5.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (selected) {
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.LibraryAddCheck,
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+
+            if (currentSkin == MetroChordPlayerSkin.VINYL) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = "ACABADO DEL VINILO",
+                    color = Color.White.copy(alpha = 0.45f),
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.1.sp,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    VinylDiscFinish.entries.forEach { finish ->
+                        val active = finish == currentFinish
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(finish.baseColor)
+                                .border(
+                                    width = if (active) 2.5.dp else 1.dp,
+                                    color = if (active) Color.White else Color.White.copy(alpha = 0.2f),
+                                    shape = CircleShape,
+                                )
+                                .clickable { onSelectFinish(finish) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (active) {
+                                Icon(
+                                    imageVector = MetrolistIcons.Outlined.LibraryAddCheck,
+                                    contentDescription = finish.displayName,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .clickable(onClick = onDismiss)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Listo",
+                    color = Color.White,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
