@@ -243,9 +243,9 @@ fun brandPreviewColors(
         listOf(scheme.background, scheme.surface, scheme.primary)
     } else {
         if (isDark) {
-            listOf(Color(0xFF000000), Color(0xFF121212), DefaultThemeColor)
+            listOf(Color(0xFF090A0D), Color(0xFF14151B), DefaultThemeColor)
         } else {
-            listOf(Color(0xFFF5FBF7), Color(0xFFFFFFFF), DefaultThemeColor)
+            listOf(Color(0xFFFAF6EE), Color(0xFFFFFFFF), DefaultThemeColor)
         }
     }
 }

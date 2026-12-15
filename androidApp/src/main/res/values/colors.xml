@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="startup_background">#FF000000</color>
-    <color name="teal_200">#FF1ED760</color>
-    <color name="teal_700">#FF000000</color>
-    <color name="ic_launcher_background">#FF000000</color>
-    <color name="ic_launcher_glyph">#FF1ED760</color>
+    <color name="startup_background">#FF090A0D</color>
+    <color name="teal_200">#FFE8C882</color>
+    <color name="teal_700">#FF090A0D</color>
+    <color name="ic_launcher_background">#FF090A0D</color>
+    <color name="ic_launcher_glyph">#FFE8C882</color>
 
     <color name="widget_text_primary">@color/widget_on_surface</color>
     <color name="widget_text_secondary">@color/widget_on_surface_variant</color>

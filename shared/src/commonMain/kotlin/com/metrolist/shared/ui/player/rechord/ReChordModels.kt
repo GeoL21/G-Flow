@@ -1,5 +1,5 @@
 /*
- * MetroChord — ReChord-inspired skins integrated into MetroSpot.
+ * Elegant — Vinyl & Poster skins integrated into Elegant.
  * Vinyl & Poster skin concepts inspired by ReChord (https://github.com/dabestakoh/ReChord)
  * and Mochy Music (https://github.com/realidkroo/Mochy-Music).
  * Audio Fidelity UI inspired by Auris (https://github.com/OreoMuncher45/Auris).
@@ -19,7 +19,7 @@ enum class MetroChordPlayerSkin(
     val displayName: String,
     val shortLabel: String,
 ) {
-    /** Classic MetroSpot Expressive Now Playing */
+    /** Classic Elegant Expressive Now Playing */
     DEFAULT("Clásico", "Default"),
 
     /** Gold/Obsidian spinning vinyl record with center artwork label & metallic tonearm */
@@ -106,26 +106,29 @@ data class ReChordPalette(
 ) {
     companion object {
         fun fromSeed(seedColor: Color): ReChordPalette {
+            val obsidianBase = Color(0xFF090A0D)
+            val champagneGold = Color(0xFFE8C882)
             val safeSeed =
                 if (seedColor == Color.Unspecified || seedColor.alpha < 0.1f) {
-                    Color(0xFFC4A767)
+                    champagneGold
                 } else {
                     seedColor
                 }
-            val deepBg = lerp(Color(0xFF0E0D0C), safeSeed, 0.22f)
-            val bottomBg = lerp(Color(0xFF121110), safeSeed, 0.14f)
-            val buttonFill = lerp(Color(0xFF2A2622), safeSeed, 0.26f).copy(alpha = 0.72f)
-            val accent = lerp(safeSeed, Color(0xFFFFF5DC), 0.38f)
-            val accentSoft = lerp(safeSeed, Color(0xFFD8CCB4), 0.30f)
+            // Rich per-song cover tint anchored firmly to Elegant's Obsidian & Gold identity
+            val deepBg = lerp(obsidianBase, safeSeed, 0.44f)
+            val bottomBg = lerp(obsidianBase, safeSeed, 0.18f)
+            val buttonFill = lerp(Color(0xFF1A1B20), safeSeed, 0.28f).copy(alpha = 0.86f)
+            val accent = lerp(safeSeed, champagneGold, 0.52f)
+            val accentSoft = lerp(safeSeed, Color(0xFFF3E2B8), 0.38f)
             return ReChordPalette(
                 backgroundTop = deepBg,
                 backgroundBottom = bottomBg,
                 surfaceButton = buttonFill,
                 accent = accent,
                 accentSoft = accentSoft,
-                onBackground = Color(0xFFF6F1E7),
-                onBackgroundMuted = Color(0xFFF6F1E7).copy(alpha = 0.58f),
-                posterTintOverlay = lerp(Color(0xFF1B1916), safeSeed, 0.38f),
+                onBackground = Color(0xFFF7F2E8),
+                onBackgroundMuted = Color(0xFFF7F2E8).copy(alpha = 0.64f),
+                posterTintOverlay = lerp(Color(0xFF121216), safeSeed, 0.42f),
             )
         }
     }

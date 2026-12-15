@@ -1,5 +1,5 @@
 /*
- * MetroChord — ReChord Poster Skin (Curved Cover + Arc Seekbar + Glowing Synced Lyrics).
+ * Elegant — Poster Skin (Curved Cover + Arc Seekbar + Glowing Synced Lyrics).
  * Concept inspired by ReChord (https://github.com/dabestakoh/ReChord)
  * and Mochy Music (https://github.com/realidkroo/Mochy-Music).
  * Licensed under GPL-3.0.
@@ -205,7 +205,7 @@ fun ReChordPosterHeader(
             }
         }
 
-        // Left & right timestamps tucked neatly along the curve
+        // Left & right timestamps tucked neatly clear of the right control stack
         Text(
             text = currentTimeText,
             color = palette.onBackgroundMuted,
@@ -213,7 +213,7 @@ fun ReChordPosterHeader(
             fontWeight = FontWeight.Medium,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 16.dp, bottom = 0.dp),
+                .padding(start = 16.dp, bottom = 10.dp),
         )
         Text(
             text = totalTimeText,
@@ -222,7 +222,7 @@ fun ReChordPosterHeader(
             fontWeight = FontWeight.Medium,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 74.dp),
+                .padding(end = 82.dp, bottom = 10.dp),
         )
     }
 }
@@ -249,7 +249,7 @@ fun ReChordExpressivePosterLyrics(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(end = 68.dp),
+            .padding(end = 82.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         if (words.isEmpty()) {
@@ -286,10 +286,10 @@ fun ReChordExpressivePosterLyrics(
                         text = word,
                         style = TextStyle(
                             color = wordColor,
-                            fontSize = 36.sp,
-                            lineHeight = 40.sp,
+                            fontSize = 26.sp,
+                            lineHeight = 30.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-1.1).sp,
+                            letterSpacing = (-0.6).sp,
                             shadow = if (isActive) {
                                 Shadow(
                                     color = palette.accent.copy(alpha = 0.85f),

@@ -2509,7 +2509,7 @@ fun PlayerScreen(
                     }
 
                     // Elegant ReChord-inspired Now Playing overlay (Vinyl / Picture Disc / Poster).
-                    // Automatically yields to MetroSpot's full Lyrics, Queue, Video, or Fullscreen views.
+                    // Automatically yields to Elegant's full Lyrics, Queue, Video, or Fullscreen views.
                     if (
                         activeElegantSkin != MetroChordPlayerSkin.DEFAULT &&
                         !isFullscreen &&

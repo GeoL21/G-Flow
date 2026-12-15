@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -59,10 +61,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-private val PipelineBlue = Color(0xFF5FB4FF)
-private val PipelineBlueGlow = Color(0xFF8CD0FF)
-private val PipelineSurface = Color(0xFF161618)
-private val PipelineCard = Color(0xFF212124)
+private val PipelineGold = Color(0xFFE8C882)
+private val PipelineGoldGlow = Color(0xFFFFE7AD)
+private val PipelineSurface = Color(0xFF0D0E12)
+private val PipelineCard = Color(0xFF16181F)
 
 /**
  * Displays the live Audio Pipeline modal exactly mirroring Screenshot #1:
@@ -75,7 +77,7 @@ fun AudioPipelineDialog(
     onDismiss: () -> Unit,
 ) {
     val scoreColor = when {
-        info.fidelityScore >= 90 -> PipelineBlue
+        info.fidelityScore >= 90 -> PipelineGold
         info.fidelityScore >= 70 -> Color(0xFFFFD166)
         else -> Color(0xFFFF8C69)
     }
@@ -285,7 +287,7 @@ private fun FidelityScoreCard(
                     // Crisp glowing active arc
                     drawArc(
                         brush = Brush.sweepGradient(
-                            colors = listOf(accentColor, PipelineBlueGlow, accentColor),
+                            colors = listOf(accentColor, PipelineGoldGlow, accentColor),
                         ),
                         startAngle = 135f,
                         sweepAngle = 270f * sweepFraction,
@@ -345,8 +347,11 @@ private fun FidelityScoreCard(
                     Text(
                         text = info.outputBadge,
                         color = accentColor,
-                        fontSize = 11.5.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -355,8 +360,11 @@ private fun FidelityScoreCard(
         Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = info.qualitySubtitle,
-            color = Color.White.copy(alpha = 0.65f),
+            color = Color.White.copy(alpha = 0.68f),
             fontSize = 12.sp,
+            lineHeight = 16.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -370,22 +378,26 @@ private fun PipelineStageRow(
     rows: List<Pair<String, String>>,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.Top,
     ) {
-        // Left timeline column (circular icon node + vertical rail + glowing pulse)
+        // Left timeline column (circular icon node + dynamic-height vertical rail + luminous pulse)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.width(42.dp),
+            modifier = Modifier
+                .width(38.dp)
+                .fillMaxHeight(),
         ) {
             Box(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
+                    .background(PipelineGold.copy(alpha = 0.10f))
                     .border(
                         width = 1.dp,
-                        color = Color.White.copy(alpha = 0.22f),
+                        color = PipelineGold.copy(alpha = 0.35f),
                         shape = CircleShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -393,35 +405,34 @@ private fun PipelineStageRow(
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(18.dp),
+                    tint = PipelineGold,
+                    modifier = Modifier.size(17.dp),
                 )
             }
 
             if (!isLast) {
-                val railHeight = (rows.size * 22 + 24).dp
                 Canvas(
                     modifier = Modifier
                         .width(6.dp)
-                        .height(railHeight),
+                        .weight(1f)
+                        .padding(vertical = 4.dp),
                 ) {
                     val x = size.width / 2f
                     drawLine(
-                        color = Color.White.copy(alpha = 0.18f),
+                        color = PipelineGold.copy(alpha = 0.22f),
                         start = Offset(x, 0f),
                         end = Offset(x, size.height),
                         strokeWidth = 2.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
-                    // Travelling luminous signal pulse dot
                     val pulseY = size.height * pulseProgress
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color.White, PipelineBlueGlow.copy(alpha = 0.55f), Color.Transparent),
+                            colors = listOf(Color.White, PipelineGoldGlow.copy(alpha = 0.65f), Color.Transparent),
                             center = Offset(x, pulseY),
-                            radius = 14f,
+                            radius = 12f,
                         ),
-                        radius = 14f,
+                        radius = 12f,
                         center = Offset(x, pulseY),
                     )
                 }
@@ -430,36 +441,48 @@ private fun PipelineStageRow(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Right metadata content
+        // Right metadata content — crisp two-column aligned key/value rows
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(top = 6.dp, bottom = if (isLast) 8.dp else 18.dp),
+                .padding(top = 4.dp, bottom = if (isLast) 8.dp else 18.dp),
         ) {
             Text(
                 text = title,
-                color = Color.White.copy(alpha = 0.45f),
+                color = PipelineGold.copy(alpha = 0.80f),
                 fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = 1.1.sp,
             )
             Spacer(modifier = Modifier.height(8.dp))
             rows.forEach { (label, value) ->
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = Color.White.copy(alpha = 0.90f), fontWeight = FontWeight.SemiBold)) {
-                            append("$label: ")
-                        }
-                        withStyle(SpanStyle(color = Color.White.copy(alpha = 0.72f), fontWeight = FontWeight.Normal)) {
-                            append(value)
-                        }
-                    },
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 2.5.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = label,
+                        color = Color.White.copy(alpha = 0.56f),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(0.42f),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = value,
+                        color = Color.White.copy(alpha = 0.94f),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(0.58f),
+                    )
+                }
             }
             if (!isLast) {
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
             }
         }

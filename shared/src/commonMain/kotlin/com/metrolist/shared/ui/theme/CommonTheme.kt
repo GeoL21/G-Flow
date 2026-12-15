@@ -37,10 +37,10 @@ import com.metrolist.shared.utils.artworkColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-val DefaultThemeColor = Color(0xFF1ED760)
+val DefaultThemeColor = Color(0xFFE8C882)
 
-// Official material-color-utilities Score fallback (Google Blue), used when the artwork has no usable colour.
-val ArtworkFallbackSeedColor = Color(0xFF1ED760)
+// Warm champagne-gold fallback used when artwork has no usable dominant colour.
+val ArtworkFallbackSeedColor = Color(0xFFD4AF37)
 
 fun parseThemeSeedColor(value: Long): Color {
     if (value == 0L) return DefaultThemeColor

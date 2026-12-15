@@ -1,6 +1,6 @@
 /*
- * Elegant — Live bridge between MetroSpot PlayerViewModel / PlayerSession
- * and the ReChord-inspired ElegantNowPlayingScreen.
+ * Elegant — Live bridge between PlayerViewModel / PlayerSession
+ * and ElegantNowPlayingScreen.
  * Licensed under GPL-3.0.
  */
 
@@ -10,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -76,7 +78,7 @@ fun formatElegantTime(ms: Long): String {
 }
 
 /**
- * Builds realistic live AudioPipelineInfo from MetroSpot's current track/radio state.
+ * Builds realistic live AudioPipelineInfo from Elegant's current track/radio state.
  */
 fun buildElegantPipelineInfo(
     isLiveRadio: Boolean,
@@ -100,7 +102,7 @@ fun buildElegantPipelineInfo(
             fidelityScore = 78,
             qualityTitle = "Live Broadcast",
             qualitySubtitle = "Streaming radio · Handled by Android",
-            losslessBadgeText = "Radio en vivo · MetroSpot Engine",
+            losslessBadgeText = "Radio en vivo · Elegant Audio Engine",
             isLossless = false,
             isLiveRadio = true,
         )
@@ -149,7 +151,7 @@ fun buildElegantPipelineInfo(
 
 /**
  * Self-contained wrapper that connects [ElegantNowPlayingScreen] directly to
- * MetroSpot's [PlayerViewModel] and [PlayerSession] with live 100ms progress/lyrics sync.
+ * Elegant's [PlayerViewModel] and [PlayerSession] with live 100ms progress/lyrics sync.
  */
 @Composable
 fun ElegantPlayerHost(
@@ -170,19 +172,43 @@ fun ElegantPlayerHost(
     modifier: Modifier = Modifier,
 ) {
     var livePositionMs by remember(currentSong?.id) {
-        mutableLongStateOf(viewModel.currentPosition.coerceAtLeast(0L))
+        mutableLongStateOf(viewModel.currentPosition.value.coerceAtLeast(0L))
     }
+
+    var studioState by remember { mutableStateOf(ReChordStudioState()) }
+    val latestStudioState by rememberUpdatedState(studioState)
+    val latestDurationMs by rememberUpdatedState(
+        (if (currentSong?.id == uiState.currentSong?.id) uiState.duration else currentSong?.duration ?: 0L)
+            .coerceAtLeast(0L),
+    )
+    val latestIsLive by rememberUpdatedState(uiState.isResourceLive)
 
     LaunchedEffect(currentSong?.id, uiState.isPlaying) {
         while (true) {
-            livePositionMs = viewModel.currentPosition.coerceAtLeast(0L)
+            val pos = viewModel.currentPosition.value.coerceAtLeast(0L)
+            livePositionMs = pos
+            val loop = latestStudioState.abLoop
+            val dur = latestDurationMs
+            if (!latestIsLive && dur > 0L && loop.isActive) {
+                val endMs = (loop.pointB!! * dur).toLong()
+                if (pos >= endMs) {
+                    viewModel.seekToPosition((loop.pointA!! * dur).toLong())
+                }
+            }
             delay(if (uiState.isPlaying) 100L else 450L)
         }
     }
 
-    val durationMs = (if (currentSong?.id == uiState.currentSong?.id) uiState.duration else currentSong?.duration ?: 0L)
-        .coerceAtLeast(0L)
+    val durationMs = latestDurationMs
     val progress = if (durationMs > 0L) (livePositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+
+    val lookAheadTracks = remember(currentSong?.id, currentSong?.title, uiState.isPlaying) {
+        buildList {
+            currentSong?.let {
+                add(LookAheadTrackStatus(title = it.title, isReady = true, label = if (uiState.isPlaying) "ACTIVA" else "LISTA"))
+            }
+        }
+    }
 
     val lyricSnapshot = remember(uiState.lyrics, livePositionMs, uiState.lyricsOffsetMs) {
         resolveActiveLyric(uiState.lyrics, livePositionMs, uiState.lyricsOffsetMs)
@@ -204,7 +230,7 @@ fun ElegantPlayerHost(
     val remainingSec = ((durationMs - livePositionMs).coerceAtLeast(0L) / 1000L).toInt()
     val automixStatus =
         when {
-            uiState.isResourceLive -> "Radio en vivo · MetroSpot Engine"
+            uiState.isResourceLive -> "Radio en vivo · Elegant Audio Engine"
             durationMs > 0L && remainingSec in 1..20 -> "Automix · crossfading in $remainingSec s"
             uiState.isPlaying -> "Automix · analysing both tracks..."
             else -> null
@@ -228,6 +254,9 @@ fun ElegantPlayerHost(
         secondaryLyricLine = lyricSnapshot.secondaryText,
         automixStatus = automixStatus,
         pipelineInfo = pipelineInfo,
+        studioState = studioState,
+        lookAheadTracks = lookAheadTracks,
+        onUpdateStudioState = { studioState = it },
         onSwitchSkin = onSwitchSkin,
         onMoreClick = onMoreClick,
         onToggleLike = { viewModel.toggleLike() },
@@ -240,7 +269,12 @@ fun ElegantPlayerHost(
             }
         },
         onVolumeChange = { newVolume ->
-            playerSession?.setVolume(newVolume.coerceIn(0f, 1f))
+            val maxAllowed = if (studioState.dac.perDeviceMemoryEnabled) {
+                studioState.dac.activeSafeCapPercent / 100f
+            } else {
+                1f
+            }
+            playerSession?.setVolume(newVolume.coerceIn(0f, maxAllowed))
         },
         onLyricsClick = onLyricsClick,
         onOutputClick = onOutputClick,

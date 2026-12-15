@@ -1,5 +1,5 @@
 /*
- * MetroChord — Spinning Vinyl & Picture-Disc Turntable UI.
+ * Elegant — Spinning Vinyl & Picture-Disc Turntable UI.
  * Concept inspired by ReChord (https://github.com/dabestakoh/ReChord)
  * and Mochy Music (https://github.com/realidkroo/Mochy-Music).
  * Licensed under GPL-3.0.
@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -52,6 +53,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.images.AsyncImage
 import kotlin.math.PI
 import kotlin.math.cos
@@ -70,18 +78,21 @@ fun ReChordVinylTurntable(
     isPictureDisc: Boolean,
     finish: VinylDiscFinish,
     modifier: Modifier = Modifier,
+    studioConfig: VinylStudioConfig = VinylStudioConfig(),
+    currentProgress: Float = 0f,
+    onScrub: ((Float) -> Unit)? = null,
 ) {
-    // Accumulates smooth rotation at 33.3 RPM (200 deg/sec -> subtle cinematic 24 deg/sec)
+    // Accumulates smooth rotation controlled by Vinyl Studio RPM (33⅓ / 45 / 78)
     var rotationDegrees by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(isPlaying) {
+    LaunchedEffect(isPlaying, studioConfig.rpm) {
         if (!isPlaying) return@LaunchedEffect
         var lastNanos = 0L
         while (true) {
             withFrameNanos { now ->
                 if (lastNanos != 0L) {
                     val dtSec = (now - lastNanos) / 1_000_000_000f
-                    rotationDegrees = (rotationDegrees + dtSec * 22f) % 360f
+                    rotationDegrees = (rotationDegrees + dtSec * studioConfig.rpm.degreesPerSecond) % 360f
                 }
                 lastNanos = now
             }
@@ -106,7 +117,31 @@ fun ReChordVinylTurntable(
 
     val density = LocalDensity.current
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    val latestProgress by rememberUpdatedState(currentProgress)
+    val latestOnScrub by rememberUpdatedState(onScrub)
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .then(
+                if (onScrub != null) {
+                    Modifier.pointerInput(Unit) {
+                        var dragProgress = latestProgress
+                        detectHorizontalDragGestures(
+                            onDragStart = { dragProgress = latestProgress },
+                            onHorizontalDrag = { _, dragAmount ->
+                                val delta = dragAmount / size.width.coerceAtLeast(1) * 0.45f
+                                dragProgress = (dragProgress + delta).coerceIn(0f, 1f)
+                                rotationDegrees = (rotationDegrees + dragAmount * 0.35f) % 360f
+                                latestOnScrub?.invoke(dragProgress)
+                            },
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
 
@@ -117,7 +152,25 @@ fun ReChordVinylTurntable(
         val discCenterY = heightPx * 0.49f
 
         val discSizeDp = with(density) { discDiameterPx.toDp() }
-        val centerLabelDiameterDp = with(density) { (discDiameterPx * if (isPictureDisc) 0.96f else 0.56f).toDp() }
+        val labelFactor = if (isPictureDisc) 0.96f else studioConfig.labelScale.coerceIn(0.38f, 0.72f)
+        val centerLabelDiameterDp = with(density) { (discDiameterPx * labelFactor).toDp() }
+
+        // Subtle Vinyl Studio RPM badge anchored top-right
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 18.dp, top = 12.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.Black.copy(alpha = 0.42f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        ) {
+            Text(
+                text = "${studioConfig.rpm.shortLabel} RPM",
+                color = Color.White.copy(alpha = 0.80f),
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
 
         // Spinning Vinyl Container
         Box(

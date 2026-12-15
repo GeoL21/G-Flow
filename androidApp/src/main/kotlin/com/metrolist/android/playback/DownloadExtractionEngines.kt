@@ -57,7 +57,7 @@ internal object DownloadExtractionEngines {
             withContext(Dispatchers.IO) {
                 val videoUrl = youtubeUrl(song.id)
                 ensureYtDlpInitialized(context)
-                val taskId = "metrospot-download-${song.id}-${attemptSequence.incrementAndGet()}"
+                val taskId = "elegant-download-${song.id}-${attemptSequence.incrementAndGet()}"
                 val request =
                     YtDlpRequest(videoUrl)
                         .addOption("-f", "bestaudio[protocol^=http]/bestaudio")

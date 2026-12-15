@@ -13,28 +13,28 @@ import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
 
 private val LightColors =
     lightColorScheme(
-        primary = Color(0xFF1DB954),
-        onPrimary = Color.Black,
-        secondary = Color(0xFF1ED760),
-        onSecondary = Color.Black,
-        background = Color(0xFFF5FBF7),
-        onBackground = Color(0xFF121212),
-        surface = Color.White,
-        onSurface = Color(0xFF121212),
+        primary = Color(0xFFB59347),
+        onPrimary = Color(0xFF090A0D),
+        secondary = Color(0xFFE8C882),
+        onSecondary = Color(0xFF090A0D),
+        background = Color(0xFFFAF6EE),
+        onBackground = Color(0xFF141311),
+        surface = Color(0xFFFFFDF8),
+        onSurface = Color(0xFF141311),
         error = Color(0xFFB00020),
         onError = Color.White,
     )
 
 private val DarkColors =
     darkColorScheme(
-        primary = Color(0xFF1ED760),
-        onPrimary = Color.Black,
-        secondary = Color(0xFF1DB954),
-        onSecondary = Color.Black,
-        background = Color(0xFF000000),
-        onBackground = Color(0xFFFFFFFF),
-        surface = Color(0xFF121212),
-        onSurface = Color(0xFFFFFFFF),
+        primary = Color(0xFFE8C882),
+        onPrimary = Color(0xFF090A0D),
+        secondary = Color(0xFFC9A452),
+        onSecondary = Color(0xFF090A0D),
+        background = Color(0xFF090A0D),
+        onBackground = Color(0xFFF6F1E7),
+        surface = Color(0xFF121318),
+        onSurface = Color(0xFFF6F1E7),
         error = Color(0xFFCF6679),
         onError = Color.Black,
     )
