@@ -1,17 +1,6 @@
 /*
- * Elegant — ReChord Studio Models.
- * Holds state & presets for the 10 non-duplicate ReChord audiophile & turntable features:
- *   1. Vinyl Studio (label size, groove intensity, sheen, RPM selector 33⅓/45/78)
- *   2. Turntable Scratch / Pitch Scrubbing (handled on turntable gesture)
- *   3. Bit-Perfect / Real-Time Audio Path Mode banner
- *   4. 12-Band Audiophile Equalizer + Preamp + Soft Limiter + Presets
- *   5. ReplayGain & Volume Normalization
- *   6. Per-DAC / Output Device Volume Memory & Safe Cap
- *   7. 3-Track Lossless Look-Ahead Buffer Monitor
- *   8. Lead-In Silence & Gapless / Sample-Rate Switching
- *   9. Dedicated Landscape Layout (handled in ElegantNowPlayingScreen)
- *  10. Interactive A-B Loop & Session Fade-Out Timer
- * Licensed under GPL-3.0.
+ * Copyright (C) 2026 DarwinSin (Darwin Pinargote Franco) — Elegant
+ * Licencia: GPL-3.0
  */
 
 package com.metrolist.shared.ui.player.rechord

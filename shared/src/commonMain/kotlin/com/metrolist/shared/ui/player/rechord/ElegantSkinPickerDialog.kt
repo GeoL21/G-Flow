@@ -1,6 +1,6 @@
 /*
- * Elegant — Skin & Vinyl Finish Picker Sheet.
- * Licensed under GPL-3.0.
+ * Copyright (C) 2026 DarwinSin (Darwin Pinargote Franco) — Elegant
+ * Licencia: GPL-3.0
  */
 
 package com.metrolist.shared.ui.player.rechord

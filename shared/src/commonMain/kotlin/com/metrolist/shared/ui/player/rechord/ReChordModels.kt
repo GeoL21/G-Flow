@@ -1,9 +1,8 @@
 /*
- * Elegant — Vinyl & Poster skins integrated into Elegant.
- * Vinyl & Poster skin concepts inspired by ReChord (https://github.com/dabestakoh/ReChord)
- * and Mochy Music (https://github.com/realidkroo/Mochy-Music).
- * Audio Fidelity UI inspired by Auris (https://github.com/OreoMuncher45/Auris).
- * Licensed under GPL-3.0.
+ * Copyright (C) 2026 ReChord / BitChord / Mochy Music / Auris Contributors
+ * Modificado por DarwinSin en 2026 para Elegant
+ * Modified by DarwinSin — see NOTICE and CHANGELOG.md
+ * Licencia: GPL-3.0
  */
 
 package com.metrolist.shared.ui.player.rechord

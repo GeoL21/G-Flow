@@ -1,3 +1,9 @@
+<!--
+  Copyright (C) 2026 Metrolist Project & MetroSpot Contributors
+  Modificado por DarwinSin en 2026 para Elegant
+  Modified by DarwinSin — see NOTICE and CHANGELOG.md
+  Licencia: GPL-3.0
+-->
 <!-- From Metrolist app/src/main/res/drawable/shuffle.xml. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24.0dip"

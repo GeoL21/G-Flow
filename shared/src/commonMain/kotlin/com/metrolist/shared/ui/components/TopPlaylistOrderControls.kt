@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 Metrolist Project & MetroSpot Contributors
+ * Modificado por DarwinSin en 2026 para Elegant
+ * Modified by DarwinSin — see NOTICE and CHANGELOG.md
+ * Licencia: GPL-3.0
+ */
+
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.components

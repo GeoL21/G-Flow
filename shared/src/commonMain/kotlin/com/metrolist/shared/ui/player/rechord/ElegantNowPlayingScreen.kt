@@ -1,7 +1,6 @@
 /*
- * Elegant — Unified Now Playing Screen (Vinyl / Picture Disc / Poster).
- * Integrates the 10 ReChord audiophile & turntable features with zero duplication.
- * Licensed under GPL-3.0.
+ * Copyright (C) 2026 DarwinSin (Darwin Pinargote Franco) — Elegant
+ * Licencia: GPL-3.0
  */
 
 package com.metrolist.shared.ui.player.rechord

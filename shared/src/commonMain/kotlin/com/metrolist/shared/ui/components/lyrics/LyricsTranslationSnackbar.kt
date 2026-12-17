@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 Metrolist Project & MetroSpot Contributors
+ * Modificado por DarwinSin en 2026 para Elegant
+ * Modified by DarwinSin — see NOTICE and CHANGELOG.md
+ * Licencia: GPL-3.0
+ */
+
 @file:Suppress("ktlint:standard:no-wildcard-imports")
 
 package com.metrolist.shared.ui.components.lyrics

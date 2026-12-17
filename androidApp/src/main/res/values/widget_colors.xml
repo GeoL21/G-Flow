@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Metrolist Project & MetroSpot Contributors
+  Modificado por DarwinSin en 2026 para Elegant
+  Modified by DarwinSin — see NOTICE and CHANGELOG.md
+  Licencia: GPL-3.0
+-->
 <resources>
     <!-- Material 3 baseline scheme (matches the app's default seed) for Android &lt; 12, light -->
     <color name="widget_surface">#F3EDF7</color>

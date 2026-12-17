@@ -1,0 +1,88 @@
+================================================================================
+NOTICE — Elegant (Android Music Player)
+================================================================================
+
+Proyecto:            Elegant
+Versión:             14.0.4 (versionCode 158)
+Paquete Android:     com.elegant.music
+Titular actual:      DarwinSin (Darwin Pinargote Franco)
+Repositorio:         https://github.com/darwinsin822/Elegant
+Licencia:            GNU General Public License v3.0 (GPL-3.0)
+Última actualización: 2026-12-17
+
+--------------------------------------------------------------------------------
+DECLARACIÓN DE TRABAJO DERIVADO Y LICENCIA
+--------------------------------------------------------------------------------
+Elegant es un trabajo derivado distribuido bajo los términos de la licencia
+GNU General Public License v3.0 (GPL-3.0). Véase el archivo LICENSE en la raíz
+de este repositorio para el texto completo de la licencia.
+
+Todas las porciones de código, recursos, diseños y conceptos adaptados o
+reutilizados de proyectos de origen conservan su licencia original GPL-3.0 y sus
+avisos de copyright correspondientes, en cumplimiento de las secciones 4 y 5 de
+la licencia GNU GPL-3.0. Las modificaciones realizadas para Elegant se documentan
+en este archivo NOTICE, en CHANGELOG.md y en los encabezados de los archivos
+fuente modificados.
+
+--------------------------------------------------------------------------------
+PROYECTOS DE ORIGEN Y ATRIBUCIÓN
+--------------------------------------------------------------------------------
+
+1. MetroSpot
+   Titular / Autor: DarwinSin (Darwin Pinargote Franco)
+   Repositorio:     https://github.com/darwinsin822/MetroSpot
+   Licencia:        GNU General Public License v3.0 (GPL-3.0)
+   Reutilizado:     Base completa de streaming InnerTubeX, motor de descargas
+                    offline multi-motor, radio en vivo (Radio-Browser), gestor
+                    de música local, letras sincronizadas, importación
+                    Spotify/Soundiiz, Listen Together, Google Cast / DLNA y
+                    arquitectura Kotlin Multiplatform.
+
+2. Metrolist
+   Titular / Autor: Metrolist Project y colaboradores
+   Repositorio:     https://github.com/MetrolistGroup/Metrolist
+   Licencia:        GNU General Public License v3.0 (GPL-3.0)
+   Reutilizado:     Arquitectura base de aplicación Kotlin Multiplatform y
+                    Jetpack Compose, base de datos local, modelos de biblioteca,
+                    cola de reproducción y cliente YouTube Music (base directa
+                    de MetroSpot).
+
+3. InnerTune
+   Titular / Autor: Zion Huang (@z-huang) y colaboradores
+   Repositorio:     https://github.com/z-huang/InnerTune
+   Licencia:        GNU General Public License v3.0 (GPL-3.0)
+   Reutilizado:     Antecesor directo en la cadena de derivación de Metrolist;
+                    arquitectura original de cliente YouTube Music para Android,
+                    navegación y núcleo InnerTube.
+
+4. ReChord
+   Titular / Autor: Marlon (@dabestakoh) y colaboradores
+   Repositorio:     https://github.com/dabestakoh/ReChord
+   Licencia:        GNU General Public License v3.0 (GPL-3.0)
+   Reutilizado:     Inspiración de diseño e interfaz de reproductor Vinyl,
+                    Picture Disc y Poster, controles circulares flotantes,
+                    Audio Path Banner, Audio Pipeline y conceptos de funciones
+                    audiófilas integradas en ReChord Audio Studio.
+
+5. BitChord
+   Titular / Autor: Kushagra Singh (@kushagrasinghx) y colaboradores
+   Repositorio:     https://github.com/kushagrasinghx/BitChord
+   Licencia:        GNU General Public License v3.0 (GPL-3.0)
+   Reutilizado:     Fundación técnica upstream de ReChord en la cadena de
+                    derivación de conceptos de reproducción, letras y audio.
+
+6. Mochy Music
+   Titular / Autor: @realidkroo
+   Repositorio:     https://github.com/realidkroo/Mochy-Music
+   Licencia:        GNU General Public License v3.0 (GPL-3.0)
+   Reutilizado:     Concepto visual original de los skins Vinyl (negro) y
+                    Poster (portada curva con letras expresivas) adoptados a
+                    través del linaje de ReChord.
+
+7. Auris
+   Titular / Autor: @OreoMuncher45
+   Repositorio:     https://github.com/OreoMuncher45/Auris
+   Licencia:        GNU General Public License v3.0 (GPL-3.0)
+   Reutilizado:     Concepto e interfaz de Audio Fidelity UI y medidor
+                    Fidelity Score (0–100) adaptados en AudioPipelineDialog a
+                    través del linaje de ReChord.

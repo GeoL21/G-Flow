@@ -96,6 +96,34 @@ git submodule update --init --recursive
 
 ---
 
+## Créditos y atribución
+
+Elegant es un trabajo derivado que integra y adapta componentes de los siguientes proyectos de código abierto bajo licencia **GNU GPL-3.0** (véase [NOTICE](NOTICE) para el detalle completo):
+
+| Proyecto | Autor / Titular | URL | Licencia | Qué se reutilizó | Qué se modificó |
+| --- | --- | --- | --- | --- | --- |
+| **MetroSpot** | DarwinSin (Darwin Pinargote Franco) | [github.com/darwinsin822/MetroSpot](https://github.com/darwinsin822/MetroSpot) | GPL-3.0 | Base de streaming InnerTubeX, descargas offline multi-motor, radio en vivo (Radio-Browser), música local, letras sincronizadas y arquitectura KMP | Rebrand completo a `com.elegant.music`, paleta Negro Obsidiana & Dorado Champán, integración de `ElegantPlayerHost` y optimización ARM64/WebP |
+| **Metrolist** | Metrolist Project y colaboradores | [github.com/MetrolistGroup/Metrolist](https://github.com/MetrolistGroup/Metrolist) | GPL-3.0 | Arquitectura Kotlin Multiplatform / Compose, base de datos, cola de reproducción y cliente YouTube Music (base de MetroSpot) | Integración de skins alternativos en `PlayerScreen.kt` y tema visual propio de Elegant |
+| **InnerTune** | Zion Huang (`@z-huang`) y colaboradores | [github.com/z-huang/InnerTune](https://github.com/z-huang/InnerTune) | GPL-3.0 | Antecesor directo en la cadena de derivación de Metrolist (estructura de cliente YouTube Music y núcleo InnerTube) | Heredado a través de Metrolist / MetroSpot con nueva capa de presentación y estudio de audio |
+| **ReChord** | Marlon (`@dabestakoh`) y colaboradores | [github.com/dabestakoh/ReChord](https://github.com/dabestakoh/ReChord) | GPL-3.0 | Concepto visual e interfaz de reproductor Vinyl, Picture Disc, Poster, Audio Path Banner, Audio Pipeline y funciones audiófilas | Reimplementado en Compose Multiplatform dentro del árbol de MetroSpot + integración en `ReChordAudioStudioDialog` |
+| **BitChord** | Kushagra Singh (`@kushagrasinghx`) y colaboradores | [github.com/kushagrasinghx/BitChord](https://github.com/kushagrasinghx/BitChord) | GPL-3.0 | Fundación técnica upstream de ReChord para arquitectura de reproducción y flujos base | Referenciado en la cadena de derivación de los módulos visuales y de audio de ReChord |
+| **Mochy Music** | `@realidkroo` | [github.com/realidkroo/Mochy-Music](https://github.com/realidkroo/Mochy-Music) | GPL-3.0 | Concepto visual original de los skins *Vinyl* y *Poster* curvo con letras expresivas | Adaptado a la paleta dinámica por carátula y Dorado Champán de Elegant |
+| **Auris** | `@OreoMuncher45` | [github.com/OreoMuncher45/Auris](https://github.com/OreoMuncher45/Auris) | GPL-3.0 | Concepto e interfaz de *Audio Fidelity UI* y medidor *Fidelity Score* (0–100) | Integrado en `AudioPipelineDialog.kt` con pulso luminoso en tiempo real y detección de origen (Local / InnerTubeX / Radio) |
+
+---
+
+## Cambios respecto de los proyectos originales
+
+A partir del linaje de **MetroSpot / Metrolist / InnerTune** y los conceptos de **ReChord / BitChord / Mochy Music / Auris**, **Elegant** introduce las siguientes modificaciones propias documentadas en [CHANGELOG.md](CHANGELOG.md):
+
+- **Identidad y empaquetado propios:** paquete `com.elegant.music`, esquema visual *Negro Obsidiana & Dorado Champán* (`#090A0D` / `#E8C882`), logotipo adaptativo/monocromático y splash screen propio.
+- **Reproductor unificado (`ElegantNowPlayingScreen`):** skins intercambiables (`VINYL`, `PICTURE_DISC`, `POSTER`, `DEFAULT`), brazo metálico animado por física de resorte, extracción dinámica de paleta por carátula y sincronización palabra por palabra (`WordTimestamp`).
+- **Audio Path Banner & Fidelity Score (`AudioPipelineDialog`):** visualización en vivo de la ruta de señal (`TRACK INFO` → `DECODER` → `RESAMPLER` → `OUTPUT`) adaptada al motor de MetroSpot.
+- **ReChord Audio Studio (`ReChordAudioStudioDialog`):** panel unificado de 10 controles (Vinyl Studio, Scratch/Pitch Scrubbing, EQ de 12 bandas con Preamp y Limitador, ReplayGain, memoria de volumen por DAC, buffer look-ahead/Gapless, Lead-In Silence, modo horizontal y bucle A-B con Fade-Out).
+- **Optimización Android (ARM64/ARMv7, R8 y WebP):** reducción del APK a `30.3 MB` eliminando ABIs innecesarias y optimizando recursos gráficos.
+
+---
+
 ## Licencia
 
-Distribuido bajo la licencia [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
+**Elegant** se distribuye como software libre bajo la licencia **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**. El código fuente completo y correspondiente de esta aplicación está disponible públicamente en este repositorio (`https://github.com/darwinsin822/Elegant`), manteniendo intactos los avisos de copyright y licencia de todos los proyectos derivados (véase [NOTICE](NOTICE) y [CHANGELOG.md](CHANGELOG.md)).

@@ -1,14 +1,6 @@
 /*
- * Elegant — ReChord Audio Studio Modal Hub.
- * Unified, non-duplicative control center for:
- *   • Vinyl Studio (RPM, label scale, grooves, sheen)
- *   • 12-Band Equalizer + Preamp + Soft Limiter + Presets
- *   • ReplayGain & Volume Normalization
- *   • Per-DAC Volume Memory & Safe Cap
- *   • 3-Track Lossless Look-Ahead Buffer Monitor
- *   • Lead-In Silence, Gapless & Sample-Rate Switching
- *   • A-B Loop & Session Fade-Out Timer
- * Licensed under GPL-3.0.
+ * Copyright (C) 2026 DarwinSin (Darwin Pinargote Franco) — Elegant
+ * Licencia: GPL-3.0
  */
 
 package com.metrolist.shared.ui.player.rechord

@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Metrolist Project & MetroSpot Contributors
+  Modificado por DarwinSin en 2026 para Elegant
+  Modified by DarwinSin — see NOTICE and CHANGELOG.md
+  Licencia: GPL-3.0
+-->
 <resources>
     <style name="Theme.Metrolist.Starting" parent="Theme.SplashScreen.IconBackground">
         <item name="windowSplashScreenBackground">@color/startup_background</item>
