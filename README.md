@@ -60,7 +60,7 @@
 - **[Descargar Elegant v14.0.4 APK](https://github.com/darwinsin822/Elegant/releases/download/v14.0.4/Elegant-v14.0.4.apk)** (`30.3 MB` · `Android 7.0+` · `ARM64 / ARMv7`)
 - **Página de Releases:** [github.com/darwinsin822/Elegant/releases/latest](https://github.com/darwinsin822/Elegant/releases/latest)
 - **Paquete:** `com.elegant.music` (`versionCode 158`)
-- **SHA-256:** `6daa5efe5099e2040e125cdefd22af62d0401d877599cfea6b77657b034680cf`
+- **SHA-256:** `162304952c21a16b2c2e4d4a1c159dcf02f524e33cf99be6a70c05c9a07519e6`
 
 ---
 

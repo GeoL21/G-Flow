@@ -974,7 +974,7 @@
     <!-- Translators: Supporting text beneath the brand theme selector. -->
     <string name="appearance_brand_theme_description">Fixed color palettes inspired by other music apps. Metro keeps the current dynamic colors.</string>
     <!-- Translators: Brand theme option that keeps the current Metro appearance. -->
-    <string name="brand_theme_metro">Metro</string>
+    <string name="brand_theme_metro">Elegant (Obsidian &amp; Gold)</string>
     <!-- Translators: Brand theme option with a Spotify-inspired color palette. No logo or trademark is used. -->
     <string name="brand_theme_spotify">Spotify style</string>
     <!-- Translators: Brand theme option with a Deezer-inspired color palette. No logo or trademark is used. -->

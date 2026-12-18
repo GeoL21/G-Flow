@@ -65,6 +65,15 @@ class LocalMusicViewModel(
     private val _selectedArtist = MutableStateFlow<LocalArtist?>(null)
     val selectedArtist: StateFlow<LocalArtist?> = _selectedArtist.asStateFlow()
 
+    private val _includedFolders = MutableStateFlow(LocalMediaScanner.getIncludedFolders(application))
+    val includedFolders: StateFlow<Set<String>> = _includedFolders.asStateFlow()
+
+    private val _excludedFolders = MutableStateFlow(LocalMediaScanner.getExcludedFolders(application))
+    val excludedFolders: StateFlow<Set<String>> = _excludedFolders.asStateFlow()
+
+    private val _discoveredFolders = MutableStateFlow(LocalMediaScanner.getDiscoveredFolders(application))
+    val discoveredFolders: StateFlow<Set<String>> = _discoveredFolders.asStateFlow()
+
     val filteredTracks: StateFlow<List<LocalAudioTrack>> =
         combine(scanResult, searchQuery, sortOrder) { res, query, sort ->
             val list =
@@ -128,7 +137,70 @@ class LocalMusicViewModel(
     fun rescan() {
         viewModelScope.launch {
             LocalMediaScanner.scanDeviceAudio(application)
+            refreshFolderPrefs()
         }
+    }
+
+    private fun refreshFolderPrefs() {
+        _includedFolders.value = LocalMediaScanner.getIncludedFolders(application)
+        _excludedFolders.value = LocalMediaScanner.getExcludedFolders(application)
+        _discoveredFolders.value = LocalMediaScanner.getDiscoveredFolders(application)
+    }
+
+    fun excludeFolder(folderPath: String) {
+        LocalMediaScanner.excludeFolder(application, folderPath)
+        if (_selectedFolder.value?.path == folderPath) {
+            _selectedFolder.value = null
+        }
+        refreshFolderPrefs()
+    }
+
+    fun restoreFolder(folderPath: String) {
+        LocalMediaScanner.restoreFolder(application, folderPath)
+        refreshFolderPrefs()
+        rescan()
+    }
+
+    fun restoreAllExcludedFolders() {
+        LocalMediaScanner.restoreAllExcludedFolders(application)
+        refreshFolderPrefs()
+        rescan()
+    }
+
+    fun toggleFolderIncluded(folderPath: String) {
+        val current = _includedFolders.value
+        val next =
+            if (current.isEmpty()) {
+                // Switching from "All discovered" to explicit selection: include all discovered except toggled if active, or add toggled
+                val all = _discoveredFolders.value - _excludedFolders.value
+                if (folderPath in all) all - folderPath else all + folderPath
+            } else if (folderPath in current) {
+                current - folderPath
+            } else {
+                current + folderPath
+            }
+        LocalMediaScanner.setIncludedFolders(application, next)
+        if (folderPath in _excludedFolders.value && folderPath in next) {
+            LocalMediaScanner.restoreFolder(application, folderPath)
+        }
+        refreshFolderPrefs()
+    }
+
+    fun addCustomFolder(path: String) {
+        val clean = path.trim()
+        if (clean.isEmpty()) return
+        val current = _includedFolders.value
+        val next = if (current.isEmpty()) (_discoveredFolders.value - _excludedFolders.value) + clean else current + clean
+        LocalMediaScanner.restoreFolder(application, clean)
+        LocalMediaScanner.setIncludedFolders(application, next)
+        refreshFolderPrefs()
+        rescan()
+    }
+
+    fun clearIncludedFilter() {
+        LocalMediaScanner.setIncludedFolders(application, emptySet())
+        refreshFolderPrefs()
+        rescan()
     }
 
     fun setTab(tab: LocalMusicTab) {

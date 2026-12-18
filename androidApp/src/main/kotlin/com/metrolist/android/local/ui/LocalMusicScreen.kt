@@ -57,17 +57,21 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -177,6 +181,13 @@ fun LocalMusicScreen(
     val selectedFolder by viewModel.selectedFolder.collectAsState()
     val selectedAlbum by viewModel.selectedAlbum.collectAsState()
     val selectedArtist by viewModel.selectedArtist.collectAsState()
+
+    val includedFolders by viewModel.includedFolders.collectAsState()
+    val excludedFolders by viewModel.excludedFolders.collectAsState()
+    val discoveredFolders by viewModel.discoveredFolders.collectAsState()
+
+    var showFolderManagerDialog by remember { mutableStateOf(false) }
+    var folderPendingExclusion by remember { mutableStateOf<LocalFolder?>(null) }
 
     val currentSong by playerConnection?.currentSong?.collectAsStateWithLifecycle()
         ?: remember { mutableStateOf(null) }
@@ -353,6 +364,19 @@ fun LocalMusicScreen(
                 }
 
                 FilledTonalIconButton(
+                    onClick = { showFolderManagerDialog = true },
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        imageVector = MetrolistIcons.Outlined.Folder,
+                        contentDescription = "Gestionar carpetas",
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                FilledTonalIconButton(
                     onClick = { viewModel.rescan() },
                     modifier = Modifier.size(48.dp),
                 ) {
@@ -382,6 +406,7 @@ fun LocalMusicScreen(
                         FolderDetailView(
                             folder = folder,
                             searchQuery = searchQuery,
+                            sortOrder = sortOrder,
                             nowPlayingId = nowPlayingId,
                             isPlaying = isPlaying,
                             bottomFabPadding = (bottomPadding - miniPlayerInset).coerceAtLeast(0.dp),
@@ -469,13 +494,22 @@ fun LocalMusicScreen(
                             onTabChange = { viewModel.setTab(it) },
                             onFolderClick = { viewModel.selectFolder(it) },
                             onPlayFolder = { fld ->
+                                val ordered = sortTracksByOrder(fld.tracks, sortOrder)
                                 playerConnection?.playQueue(
-                                    songs = fld.tracks.map { it.toSongItem() },
+                                    songs = ordered.map { it.toSongItem() },
                                     startIndex = 0,
                                     queueTitle = fld.name,
                                     finite = true,
                                 )
                             },
+                            onShuffleFolder = { fld ->
+                                playerConnection?.shuffleQueue(
+                                    songs = fld.tracks.map { it.toSongItem() },
+                                    queueTitle = fld.name,
+                                    finite = true,
+                                )
+                            },
+                            onExcludeFolder = { fld -> folderPendingExclusion = fld },
                             onArtistClick = { viewModel.selectArtist(it) },
                             onPlayArtist = { art ->
                                 playerConnection?.playQueue(
@@ -507,6 +541,52 @@ fun LocalMusicScreen(
             }
         }
     }
+
+    folderPendingExclusion?.let { target ->
+        AlertDialog(
+            onDismissRequest = { folderPendingExclusion = null },
+            title = { Text("Quitar carpeta de la lista") },
+            text = {
+                Text(
+                    "Se ocultará \"${target.name}\" de Elegant y se excluirá de futuros re-escaneos selectivos.\n\nNo se borrará ningún archivo de audio de tu dispositivo.",
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.excludeFolder(target.path)
+                        folderPendingExclusion = null
+                    },
+                ) {
+                    Text("Ocultar carpeta")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { folderPendingExclusion = null }) {
+                    Text("Cancelar")
+                }
+            },
+        )
+    }
+
+    if (showFolderManagerDialog) {
+        LocalFolderManagerDialog(
+            discoveredFolders = (discoveredFolders + scanResult.folders.map { it.path }).toSortedSet(),
+            includedFolders = includedFolders,
+            excludedFolders = excludedFolders,
+            onToggleIncluded = { viewModel.toggleFolderIncluded(it) },
+            onRestoreExcluded = { viewModel.restoreFolder(it) },
+            onExcludeFolder = { viewModel.excludeFolder(it) },
+            onAddCustomFolder = { viewModel.addCustomFolder(it) },
+            onRestoreAllExcluded = { viewModel.restoreAllExcludedFolders() },
+            onClearIncludedFilter = { viewModel.clearIncludedFilter() },
+            onRescanSelective = {
+                showFolderManagerDialog = false
+                viewModel.rescan()
+            },
+            onDismiss = { showFolderManagerDialog = false },
+        )
+    }
 }
 
 @Composable
@@ -522,6 +602,8 @@ private fun MainTabsContent(
     onTabChange: (LocalMusicTab) -> Unit,
     onFolderClick: (LocalFolder) -> Unit,
     onPlayFolder: (LocalFolder) -> Unit,
+    onShuffleFolder: (LocalFolder) -> Unit,
+    onExcludeFolder: (LocalFolder) -> Unit,
     onArtistClick: (LocalArtist) -> Unit,
     onPlayArtist: (LocalArtist) -> Unit,
     onAlbumClick: (LocalAlbum) -> Unit,
@@ -578,6 +660,8 @@ private fun MainTabsContent(
                     folders = filteredFolders,
                     onFolderClick = onFolderClick,
                     onPlayFolder = onPlayFolder,
+                    onShuffleFolder = onShuffleFolder,
+                    onExcludeFolder = onExcludeFolder,
                 )
             }
 
@@ -692,6 +776,8 @@ private fun FoldersTabContent(
     folders: List<LocalFolder>,
     onFolderClick: (LocalFolder) -> Unit,
     onPlayFolder: (LocalFolder) -> Unit,
+    onShuffleFolder: (LocalFolder) -> Unit,
+    onExcludeFolder: (LocalFolder) -> Unit,
 ) {
     if (folders.isEmpty()) {
         LocalEmptyPlaceholder(
@@ -764,6 +850,26 @@ private fun FoldersTabContent(
                             contentDescription = stringResource(Res.string.local_play_all),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp),
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    FilledTonalIconButton(onClick = { onShuffleFolder(folder) }) {
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.Shuffle,
+                            contentDescription = stringResource(Res.string.local_shuffle),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+
+                    IconButton(onClick = { onExcludeFolder(folder) }) {
+                        Icon(
+                            imageVector = MetrolistIcons.Outlined.Delete,
+                            contentDescription = "Ocultar carpeta",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp),
                         )
                     }
                 }
@@ -1406,10 +1512,23 @@ private fun DetailHeader(
     }
 }
 
+private fun sortTracksByOrder(
+    tracks: List<LocalAudioTrack>,
+    order: LocalSortOrder,
+): List<LocalAudioTrack> =
+    when (order) {
+        LocalSortOrder.TITLE_ASC -> tracks.sortedBy { it.title.lowercase() }
+        LocalSortOrder.TITLE_DESC -> tracks.sortedByDescending { it.title.lowercase() }
+        LocalSortOrder.ARTIST_ASC -> tracks.sortedBy { it.artist.lowercase() }
+        LocalSortOrder.DURATION_DESC -> tracks.sortedByDescending { it.durationMs }
+        LocalSortOrder.DATE_MODIFIED_DESC -> tracks.sortedByDescending { it.dateModified }
+    }
+
 @Composable
 private fun FolderDetailView(
     folder: LocalFolder,
     searchQuery: String,
+    sortOrder: LocalSortOrder,
     nowPlayingId: String?,
     isPlaying: Boolean,
     bottomFabPadding: Dp,
@@ -1418,15 +1537,17 @@ private fun FolderDetailView(
     onShuffle: (List<LocalAudioTrack>) -> Unit,
 ) {
     val displayedTracks =
-        remember(folder.tracks, searchQuery) {
-            if (searchQuery.isBlank()) {
-                folder.tracks
-            } else {
-                folder.tracks.filter {
-                    it.title.contains(searchQuery, ignoreCase = true) ||
-                        it.artist.contains(searchQuery, ignoreCase = true)
+        remember(folder.tracks, searchQuery, sortOrder) {
+            val base =
+                if (searchQuery.isBlank()) {
+                    folder.tracks
+                } else {
+                    folder.tracks.filter {
+                        it.title.contains(searchQuery, ignoreCase = true) ||
+                            it.artist.contains(searchQuery, ignoreCase = true)
+                    }
                 }
-            }
+            sortTracksByOrder(base, sortOrder)
         }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -1655,4 +1776,155 @@ private fun PermissionRequiredCard(onRequest: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun LocalFolderManagerDialog(
+    discoveredFolders: Set<String>,
+    includedFolders: Set<String>,
+    excludedFolders: Set<String>,
+    onToggleIncluded: (String) -> Unit,
+    onRestoreExcluded: (String) -> Unit,
+    onExcludeFolder: (String) -> Unit,
+    onAddCustomFolder: (String) -> Unit,
+    onRestoreAllExcluded: () -> Unit,
+    onClearIncludedFilter: () -> Unit,
+    onRescanSelective: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var customPath by remember { mutableStateOf("") }
+    val allPaths = (discoveredFolders + includedFolders + excludedFolders).toSortedSet()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Carpetas de almacenamiento") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Elige qué carpetas se escanean o excluye las que no quieras ver (no borra archivos).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = customPath,
+                        onValueChange = { customPath = it },
+                        placeholder = { Text("/storage/emulated/0/Music", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(
+                        onClick = {
+                            if (customPath.isNotBlank()) {
+                                onAddCustomFolder(customPath)
+                                customPath = ""
+                            }
+                        },
+                    ) {
+                        Text("Añadir")
+                    }
+                }
+
+                HorizontalDivider()
+
+                if (allPaths.isEmpty()) {
+                    Text(
+                        text = "No se han detectado carpetas aún. Ejecuta un escaneo.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    allPaths.forEach { path ->
+                        val isExcluded = path in excludedFolders
+                        val isActive = !isExcluded && (includedFolders.isEmpty() || path in includedFolders)
+                        val folderName = path.substringAfterLast('/').ifBlank { path }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    if (isExcluded) {
+                                        onRestoreExcluded(path)
+                                    } else {
+                                        onToggleIncluded(path)
+                                    }
+                                }
+                                .padding(vertical = 4.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = isActive,
+                                onCheckedChange = { checked ->
+                                    if (checked) {
+                                        if (isExcluded) onRestoreExcluded(path) else onToggleIncluded(path)
+                                    } else {
+                                        if (includedFolders.isEmpty()) onExcludeFolder(path) else onToggleIncluded(path)
+                                    }
+                                },
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = folderName,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = if (isExcluded) "Excluida · $path" else path,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isExcluded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (excludedFolders.isNotEmpty() || includedFolders.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (excludedFolders.isNotEmpty()) {
+                            OutlinedButton(
+                                onClick = onRestoreAllExcluded,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text("Restaurar excluidas", fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
+                        if (includedFolders.isNotEmpty()) {
+                            OutlinedButton(
+                                onClick = onClearIncludedFilter,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text("Escanear todas", fontSize = 11.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onRescanSelective) {
+                Text("Re-escanear")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cerrar")
+            }
+        },
+    )
 }

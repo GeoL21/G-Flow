@@ -62,7 +62,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.images.AsyncImage
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -98,16 +100,6 @@ fun ReChordVinylTurntable(
             }
         }
     }
-
-    // Tonearm pivots smoothly onto the groove when playing, parks outward when paused.
-    val tonearmAngle by animateFloatAsState(
-        targetValue = if (isPlaying) 21.5f else -6f,
-        animationSpec = spring(
-            dampingRatio = 0.72f,
-            stiffness = Spring.StiffnessVeryLow,
-        ),
-        label = "tonearmAngle",
-    )
 
     val discScale by animateFloatAsState(
         targetValue = if (isPlaying) 1f else 0.985f,
@@ -150,6 +142,25 @@ fun ReChordVinylTurntable(
         val discRadiusPx = discDiameterPx / 2f
         val discCenterX = discRadiusPx * 0.44f
         val discCenterY = heightPx * 0.49f
+
+        // Compute exact tonearm geometry so the stylus lands right on the playable vinyl grooves
+        val pivotX = widthPx * 0.885f
+        val pivotY = heightPx * 0.135f
+        val grooveTargetX = discCenterX + discRadiusPx * 0.76f
+        val grooveTargetY = discCenterY + discRadiusPx * 0.20f
+        val armDx = (pivotX - grooveTargetX).coerceAtLeast(1f)
+        val armDy = (grooveTargetY - pivotY).coerceAtLeast(1f)
+        val targetArmLengthPx = hypot(armDx.toDouble(), armDy.toDouble()).toFloat() * 0.93f
+        val playingAngle = Math.toDegrees(atan2(armDx.toDouble(), armDy.toDouble())).toFloat() + 2f
+
+        val tonearmAngle by animateFloatAsState(
+            targetValue = if (isPlaying) playingAngle else -8f,
+            animationSpec = spring(
+                dampingRatio = 0.72f,
+                stiffness = Spring.StiffnessVeryLow,
+            ),
+            label = "tonearmAngle",
+        )
 
         val discSizeDp = with(density) { discDiameterPx.toDp() }
         val labelFactor = if (isPictureDisc) 0.96f else studioConfig.labelScale.coerceIn(0.38f, 0.72f)
@@ -279,7 +290,7 @@ fun ReChordVinylTurntable(
 
         // Articulated Metallic Tonearm (top-right corner)
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawTonearm(angleDegrees = tonearmAngle)
+            drawTonearm(angleDegrees = tonearmAngle, armLengthPx = targetArmLengthPx)
         }
     }
 }
@@ -391,9 +402,12 @@ private fun DrawScope.drawCenterSpindle(outerColor: Color) {
     drawCircle(color = Color(0xFF424248), radius = 2.5f, center = center)
 }
 
-private fun DrawScope.drawTonearm(angleDegrees: Float) {
-    val pivot = Offset(x = size.width * 0.885f, y = size.height * 0.145f)
-    val armLength = size.height * 0.72f
+private fun DrawScope.drawTonearm(
+    angleDegrees: Float,
+    armLengthPx: Float = size.height * 0.72f,
+) {
+    val pivot = Offset(x = size.width * 0.885f, y = size.height * 0.135f)
+    val armLength = armLengthPx
 
     // Base mounting plinth (stationary dark rounded housing)
     drawRoundRect(

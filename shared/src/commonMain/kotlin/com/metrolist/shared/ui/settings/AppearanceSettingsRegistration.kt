@@ -229,6 +229,12 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 choices = brandThemeChoices,
                 selectedChoiceId = settings.brandTheme.name,
             ) { settings.brandTheme = BrandTheme.valueOf(it) }
+            switch(
+                id = "brandThemePersistent",
+                title = "Mantener tema de marca persistente",
+                description = "Fija la paleta de marca seleccionada en toda la app y entre reinicios sin que los colores dinámicos la sobrescriban.",
+                checked = settings.brandThemePersistent,
+            ) { settings.brandThemePersistent = it }
         }
         if (host.platform == SettingsPlatform.DESKTOP) {
             group("libraryGrid", stringResource(Res.string.library)) {

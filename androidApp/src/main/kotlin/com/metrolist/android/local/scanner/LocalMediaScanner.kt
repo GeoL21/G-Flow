@@ -6,7 +6,7 @@
  */
 
 /**
- * MetroSpot Project (C) 2026
+ * Elegant Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -15,6 +15,7 @@ package com.metrolist.android.local.scanner
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
+import android.content.SharedPreferences
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Environment
@@ -40,6 +41,64 @@ object LocalMediaScanner {
     private val _scanState = MutableStateFlow(LocalScanResult())
     val scanState: StateFlow<LocalScanResult> = _scanState.asStateFlow()
 
+    private const val PREFS_NAME = "elegant_local_folders"
+    private const val KEY_INCLUDED = "included_folders"
+    private const val KEY_EXCLUDED = "excluded_folders"
+    private const val KEY_DISCOVERED = "discovered_folders"
+
+    private fun prefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    fun getIncludedFolders(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_INCLUDED, emptySet())?.toSet() ?: emptySet()
+
+    fun setIncludedFolders(context: Context, paths: Set<String>) {
+        prefs(context).edit().putStringSet(KEY_INCLUDED, paths).apply()
+    }
+
+    fun getExcludedFolders(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_EXCLUDED, emptySet())?.toSet() ?: emptySet()
+
+    fun setExcludedFolders(context: Context, paths: Set<String>) {
+        prefs(context).edit().putStringSet(KEY_EXCLUDED, paths).apply()
+    }
+
+    fun getDiscoveredFolders(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_DISCOVERED, emptySet())?.toSet() ?: emptySet()
+
+    private fun recordDiscoveredFolders(context: Context, paths: Set<String>) {
+        if (paths.isEmpty()) return
+        val merged = getDiscoveredFolders(context) + paths
+        prefs(context).edit().putStringSet(KEY_DISCOVERED, merged).apply()
+    }
+
+    fun excludeFolder(context: Context, folderPath: String) {
+        val excluded = getExcludedFolders(context).toMutableSet().apply { add(folderPath) }
+        setExcludedFolders(context, excluded)
+        val included = getIncludedFolders(context)
+        if (included.isNotEmpty() && folderPath in included) {
+            setIncludedFolders(context, included - folderPath)
+        }
+        // Immediately drop this folder's tracks from in-memory state without touching disk files
+        val remaining = _scanState.value.tracks.filter { it.folderPath != folderPath }
+        _scanState.value = buildResultFromTracks(remaining)
+    }
+
+    fun restoreFolder(context: Context, folderPath: String) {
+        val excluded = getExcludedFolders(context) - folderPath
+        setExcludedFolders(context, excluded)
+    }
+
+    fun restoreAllExcludedFolders(context: Context) {
+        setExcludedFolders(context, emptySet())
+    }
+
+    private fun isFolderAllowed(folderPath: String, included: Set<String>, excluded: Set<String>): Boolean {
+        if (folderPath in excluded) return false
+        if (included.isNotEmpty() && folderPath !in included) return false
+        return true
+    }
+
     private val supportedExtensions =
         setOf(
             "mp3",
@@ -58,6 +117,9 @@ object LocalMediaScanner {
 
             val unknownArtistLabel = getString(Res.string.unknown_artist)
             val fallbackStorageLabel = getString(Res.string.local_folders)
+            val includedFolders = getIncludedFolders(context)
+            val excludedFolders = getExcludedFolders(context)
+            val discoveredFolderPaths = mutableSetOf<String>()
             val tracks = mutableListOf<LocalAudioTrack>()
             val seenPaths = HashSet<String>()
             val resolver: ContentResolver = context.contentResolver
@@ -99,6 +161,8 @@ object LocalMediaScanner {
                         val parentFolder = file.parentFile
                         val folderName = parentFolder?.name ?: fallbackStorageLabel
                         val folderPath = parentFolder?.absolutePath ?: "/storage/emulated/0"
+                        discoveredFolderPaths.add(folderPath)
+                        if (!isFolderAllowed(folderPath, includedFolders, excludedFolders)) continue
 
                         val titleRaw = if (titleCol >= 0) cursor.getString(titleCol) else null
                         val artistRaw = if (artistCol >= 0) cursor.getString(artistCol) else null
@@ -161,88 +225,104 @@ object LocalMediaScanner {
                 // Fallback to directory scan below
             }
 
-            // 2. Complementary directory scan for unindexed / newly added files
+            // 2. Selective complementary directory scan
             val candidateDirs =
-                listOfNotNull(
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PODCASTS),
-                    File("/storage/emulated/0/Music"),
-                    File("/storage/emulated/0/Download"),
-                    File("/storage/emulated/0/Audio"),
-                    File("/storage/emulated/0/Recordings"),
-                    File("/storage/emulated/0/Documents/MetroSpot"),
-                )
+                if (includedFolders.isNotEmpty()) {
+                    includedFolders.map { File(it) }
+                } else {
+                    listOfNotNull(
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC),
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PODCASTS),
+                        File("/storage/emulated/0/Music"),
+                        File("/storage/emulated/0/Download"),
+                        File("/storage/emulated/0/Audio"),
+                        File("/storage/emulated/0/Recordings"),
+                        File("/storage/emulated/0/Documents/Elegant"),
+                    )
+                }
 
             for (dir in candidateDirs) {
-                if (dir.exists() && dir.isDirectory) {
-                    scanDirectoryRecursively(dir, tracks, seenPaths, unknownArtistLabel, depth = 0)
+                if (dir.exists() && dir.isDirectory && dir.absolutePath !in excludedFolders) {
+                    scanDirectoryRecursively(
+                        dir = dir,
+                        tracks = tracks,
+                        seenPaths = seenPaths,
+                        unknownArtistLabel = unknownArtistLabel,
+                        includedFolders = includedFolders,
+                        excludedFolders = excludedFolders,
+                        discoveredFolders = discoveredFolderPaths,
+                        depth = 0,
+                    )
                 }
             }
 
-            // 3. Grouping and model building
-            val sortedTracks = tracks.sortedBy { it.title.lowercase() }
+            recordDiscoveredFolders(context, discoveredFolderPaths)
 
-            val folderMap = mutableMapOf<String, MutableList<LocalAudioTrack>>()
-            for (track in sortedTracks) {
-                folderMap.getOrPut(track.folderPath) { mutableListOf() }.add(track)
-            }
-            val folders =
-                folderMap
-                    .map { (path, folderTracks) ->
-                        LocalFolder(
-                            name = folderTracks.firstOrNull()?.folderName ?: File(path).name,
-                            path = path,
-                            tracks = folderTracks,
-                        )
-                    }.sortedBy { it.name.lowercase() }
-
-            val albumMap = mutableMapOf<String, MutableList<LocalAudioTrack>>()
-            for (track in sortedTracks) {
-                val key = "${track.album}_${track.artist}"
-                albumMap.getOrPut(key) { mutableListOf() }.add(track)
-            }
-            val albums =
-                albumMap
-                    .map { (_, albumTracks) ->
-                        val first = albumTracks.first()
-                        LocalAlbum(
-                            id = first.albumId,
-                            title = first.album,
-                            artist = first.artist,
-                            albumArtUri = first.albumArtUri,
-                            tracks = albumTracks,
-                        )
-                    }.sortedBy { it.title.lowercase() }
-
-            val artistMap = mutableMapOf<String, MutableList<LocalAudioTrack>>()
-            for (track in sortedTracks) {
-                artistMap.getOrPut(track.artist) { mutableListOf() }.add(track)
-            }
-            val artists =
-                artistMap
-                    .map { (artistName, artistTracks) ->
-                        val artistAlbumList = albums.filter { it.artist.equals(artistName, ignoreCase = true) }
-                        LocalArtist(
-                            name = artistName,
-                            tracks = artistTracks,
-                            albums = artistAlbumList,
-                        )
-                    }.sortedBy { it.name.lowercase() }
-
-            val result =
-                LocalScanResult(
-                    tracks = sortedTracks,
-                    folders = folders,
-                    artists = artists,
-                    albums = albums,
-                    isScanning = false,
-                    error = null,
-                )
-
+            val result = buildResultFromTracks(tracks)
             _scanState.value = result
             result
         }
+
+    private fun buildResultFromTracks(tracks: List<LocalAudioTrack>): LocalScanResult {
+        val sortedTracks = tracks.sortedBy { it.title.lowercase() }
+
+        val folderMap = mutableMapOf<String, MutableList<LocalAudioTrack>>()
+        for (track in sortedTracks) {
+            folderMap.getOrPut(track.folderPath) { mutableListOf() }.add(track)
+        }
+        val folders =
+            folderMap
+                .map { (path, folderTracks) ->
+                    LocalFolder(
+                        name = folderTracks.firstOrNull()?.folderName ?: File(path).name,
+                        path = path,
+                        tracks = folderTracks,
+                    )
+                }.sortedBy { it.name.lowercase() }
+
+        val albumMap = mutableMapOf<String, MutableList<LocalAudioTrack>>()
+        for (track in sortedTracks) {
+            val key = "${track.album}_${track.artist}"
+            albumMap.getOrPut(key) { mutableListOf() }.add(track)
+        }
+        val albums =
+            albumMap
+                .map { (_, albumTracks) ->
+                    val first = albumTracks.first()
+                    LocalAlbum(
+                        id = first.albumId,
+                        title = first.album,
+                        artist = first.artist,
+                        albumArtUri = first.albumArtUri,
+                        tracks = albumTracks,
+                    )
+                }.sortedBy { it.title.lowercase() }
+
+        val artistMap = mutableMapOf<String, MutableList<LocalAudioTrack>>()
+        for (track in sortedTracks) {
+            artistMap.getOrPut(track.artist) { mutableListOf() }.add(track)
+        }
+        val artists =
+            artistMap
+                .map { (artistName, artistTracks) ->
+                    val artistAlbumList = albums.filter { it.artist.equals(artistName, ignoreCase = true) }
+                    LocalArtist(
+                        name = artistName,
+                        tracks = artistTracks,
+                        albums = artistAlbumList,
+                    )
+                }.sortedBy { it.name.lowercase() }
+
+        return LocalScanResult(
+            tracks = sortedTracks,
+            folders = folders,
+            artists = artists,
+            albums = albums,
+            isScanning = false,
+            error = null,
+        )
+    }
 
     fun findTrackBySongId(songId: String): LocalAudioTrack? =
         _scanState.value.tracks.firstOrNull { it.songId == songId }
@@ -252,20 +332,37 @@ object LocalMediaScanner {
         tracks: MutableList<LocalAudioTrack>,
         seenPaths: MutableSet<String>,
         unknownArtistLabel: String,
+        includedFolders: Set<String>,
+        excludedFolders: Set<String>,
+        discoveredFolders: MutableSet<String>,
         depth: Int,
     ) {
         if (depth > 4) return
+        if (dir.absolutePath in excludedFolders) return
         val files = dir.listFiles() ?: return
 
         for (file in files) {
             if (file.isDirectory && !file.name.startsWith(".")) {
-                scanDirectoryRecursively(file, tracks, seenPaths, unknownArtistLabel, depth + 1)
+                if (file.absolutePath !in excludedFolders) {
+                    scanDirectoryRecursively(
+                        dir = file,
+                        tracks = tracks,
+                        seenPaths = seenPaths,
+                        unknownArtistLabel = unknownArtistLabel,
+                        includedFolders = includedFolders,
+                        excludedFolders = excludedFolders,
+                        discoveredFolders = discoveredFolders,
+                        depth = depth + 1,
+                    )
+                }
             } else if (file.isFile) {
                 val path = file.absolutePath
                 if (seenPaths.contains(path)) continue
 
                 val ext = file.extension.lowercase()
                 if (ext in supportedExtensions) {
+                    discoveredFolders.add(dir.absolutePath)
+                    if (!isFolderAllowed(dir.absolutePath, includedFolders, excludedFolders)) continue
                     seenPaths.add(path)
                     var title = file.nameWithoutExtension
                     var artist = unknownArtistLabel
