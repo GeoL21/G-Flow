@@ -116,3 +116,11 @@ Use [development.md](docs/development.md) for setup and the code map. Before bui
 - Keep PR bodies to a few factual sentences without lists. Describe the actual change; omit filler and invented claims.
 - Reference a fixed issue in the PR body with `fixes: #<issue>` or `resolves: #<issue>`. Use `related to: #<issue>` when it is not resolved.
 - Keep issue references in the PR body, not the commit message. Only when pushing without a PR, put the reference in the commit message using the same keywords.
+
+
+## G-Flow (fork de Jorge Ortiz)
+- Antes de cualquier tarea, leer `docs/GFLOW_BRIEF.md`.
+- Usar siempre las skills `.claude/skills/animaciones-ios27` y `.claude/skills/pixelui` para la interfaz y el movimiento.
+- Solo se cambia la interfaz y las animaciones: **no tocar el motor de audio, decodificadores ni DSP**.
+- Mostrar un bosquejo y esperar la aprobación de Jorge antes de escribir código.
+- Interfaz y commits en español.

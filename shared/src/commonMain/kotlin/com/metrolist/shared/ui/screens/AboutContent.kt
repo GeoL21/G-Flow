@@ -55,6 +55,7 @@ import com.metrolist.shared.generated.resources.credits_desktop_developer
 import com.metrolist.shared.generated.resources.credits_desktop_lead
 import com.metrolist.shared.generated.resources.credits_leads_section
 import com.metrolist.shared.generated.resources.credits_license_desc
+import com.metrolist.shared.generated.resources.gflow_credit
 import com.metrolist.shared.generated.resources.credits_license_name
 import com.metrolist.shared.generated.resources.credits_lyrics_ui_services
 import com.metrolist.shared.generated.resources.credits_macos_developer
@@ -97,6 +98,7 @@ fun rememberAboutScreenText(): AboutScreenText =
         github = sharedStringResource(Res.string.brand_github),
         license = sharedStringResource(Res.string.credits_license_name),
         licenseDescription = sharedStringResource(Res.string.credits_license_desc),
+        gflowCredit = sharedStringResource(Res.string.gflow_credit),
     )
 
 enum class AboutContributorRole {
@@ -200,6 +202,7 @@ data class AboutScreenText(
     val github: String,
     val license: String,
     val licenseDescription: String,
+    val gflowCredit: String,
 ) {
     fun roleLabel(role: AboutContributorRole): String =
         when (role) {

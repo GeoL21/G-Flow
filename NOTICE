@@ -1,4 +1,23 @@
 ================================================================================
+NOTICE — G-Flow (fork de Elegant)
+================================================================================
+
+Proyecto:            G-Flow
+Paquete Android:     com.geol.gflow
+Autor del fork:      GeoL
+Repositorio:         https://github.com/GeoL21/G-Flow
+Basado en:           Elegant — https://github.com/darwinsin822/Elegant
+Licencia:            GNU General Public License v3.0 (GPL-3.0)
+
+G-Flow — Software desarrollado por GeoL, basado en Elegant.
+
+G-Flow es un trabajo derivado de Elegant, distribuido bajo la GPL-3.0. Solo
+cambia la interfaz y las animaciones (y deja la app únicamente para Android);
+el motor de reproducción, los decodificadores y el procesamiento de audio son
+los de Elegant. Se conservan íntegros a continuación el aviso original de
+Elegant y la atribución a todos sus proyectos de origen.
+
+================================================================================
 NOTICE — Elegant (Android Music Player)
 ================================================================================
 

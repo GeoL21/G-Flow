@@ -53,7 +53,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Metrolist"
+rootProject.name = "G-Flow"
 if (useLocalInnerTubeX) {
     includeBuild("../innertubex") {
         dependencySubstitution {
@@ -65,4 +65,3 @@ include(":shared")
 include(":listenTogetherProto")
 include(":opusDecoder")
 include(":androidApp")
-include(":desktopApp")

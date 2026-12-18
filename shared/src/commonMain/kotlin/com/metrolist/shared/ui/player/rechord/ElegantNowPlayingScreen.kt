@@ -52,7 +52,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Complete Now Playing Screen for **Elegant** with portrait and dedicated landscape layouts,
@@ -173,7 +176,7 @@ fun ElegantNowPlayingScreen(
                 ) {
                     Column {
                         Text(
-                            text = title.ifBlank { "Elegant" },
+                            text = title.ifBlank { stringResource(Res.string.app_name) },
                             color = accent,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
@@ -413,7 +416,7 @@ fun ElegantNowPlayingScreen(
                             .padding(start = 24.dp, end = 88.dp, bottom = 18.dp),
                     ) {
                         Text(
-                            text = title.ifBlank { "Elegant" },
+                            text = title.ifBlank { stringResource(Res.string.app_name) },
                             color = accent,
                             fontSize = 26.sp,
                             fontWeight = FontWeight.Bold,

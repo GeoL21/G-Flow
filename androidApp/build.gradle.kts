@@ -25,6 +25,7 @@ import org.objectweb.asm.Opcodes
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.util.Locale
+import java.util.Properties
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.TransformerFactory
@@ -252,7 +253,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.elegant.music"
+        applicationId = "com.geol.gflow"
         minSdk = 24
         targetSdk = 37
         versionCode = 158
@@ -266,15 +267,23 @@ android {
         }
 
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
-        buildConfigField("Boolean", "UPDATER_ENABLED", "true")
+        // G-Flow no busca actualizaciones de Elegant.
+        buildConfigField("Boolean", "UPDATER_ENABLED", "false")
         buildConfigField("Boolean", "UPSTREAM_UPDATES_BLOCKED", "false")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }
 
-    val keystorePath = System.getenv("KEYSTORE_PATH") ?: ""
-    val storePasswordVal = System.getenv("KEYSTORE_PASSWORD") ?: ""
-    val keyAliasName = System.getenv("KEY_ALIAS") ?: ""
-    val keyPasswordVal = System.getenv("KEY_PASSWORD") ?: ""
+    // Firma de G-Flow: la clave vive fuera del repositorio (~/.local/share/gflow/firma.properties).
+    // En CI se puede pasar con KEYSTORE_PATH / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD.
+    val firma =
+        Properties().also { p ->
+            val f = File(System.getProperty("user.home"), ".local/share/gflow/firma.properties")
+            if (f.exists()) f.inputStream().use { p.load(it) }
+        }
+    val keystorePath = System.getenv("KEYSTORE_PATH") ?: firma.getProperty("archivo").orEmpty()
+    val storePasswordVal = System.getenv("KEYSTORE_PASSWORD") ?: firma.getProperty("clave").orEmpty()
+    val keyAliasName = System.getenv("KEY_ALIAS") ?: firma.getProperty("alias").orEmpty()
+    val keyPasswordVal = System.getenv("KEY_PASSWORD") ?: firma.getProperty("clave").orEmpty()
 
     val hasReleaseSigning =
         keystorePath.isNotBlank() &&
@@ -282,15 +291,7 @@ android {
             keyAliasName.isNotBlank() &&
             keyPasswordVal.isNotBlank()
 
-    val metrospotKeystoreFile = file("metrospot-release.jks")
-
     signingConfigs {
-        create("metrospotRelease") {
-            storeFile = metrospotKeystoreFile
-            storePassword = System.getenv("METROSPOT_STORE_PASSWORD") ?: "metrospot2026"
-            keyAlias = System.getenv("METROSPOT_KEY_ALIAS") ?: "metrospot"
-            keyPassword = System.getenv("METROSPOT_KEY_PASSWORD") ?: "metrospot2026"
-        }
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = File(keystorePath)
@@ -307,17 +308,12 @@ android {
             isShrinkResources = true
             ndk.debugSymbolLevel = "FULL"
             optimization.keepRules { ignoreFrom("com.materialkolor:material-kolor-android:5.0.1") }
-            manifestPlaceholders["appLabel"] = "Elegant"
+            manifestPlaceholders["appLabel"] = "G-Flow"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig =
-                when {
-                    hasReleaseSigning -> signingConfigs["release"]
-                    metrospotKeystoreFile.exists() -> signingConfigs["metrospotRelease"]
-                    else -> null
-                }
+            signingConfig = if (hasReleaseSigning) signingConfigs["release"] else null
         }
         create("benchmark") {
             initWith(getByName("release"))
@@ -330,13 +326,13 @@ android {
         // IzzyOnDroid ships updates itself and must not carry Sentry or Lyprio credentials.
         create("izzy") {
             initWith(getByName("release"))
-            manifestPlaceholders["appLabel"] = "Elegant"
+            manifestPlaceholders["appLabel"] = "G-Flow"
             buildConfigField("Boolean", "UPDATER_ENABLED", "false")
             matchingFallbacks += "release"
         }
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "Elegant Debug"
+            manifestPlaceholders["appLabel"] = "G-Flow Debug"
         }
     }
 

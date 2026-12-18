@@ -91,7 +91,8 @@ HANDOFF.md
 # AI tooling
 .cortexkit
 .cursor
-.claude
+.claude/*
+!.claude/skills/
 .codex
 .codeium
 .opencode
