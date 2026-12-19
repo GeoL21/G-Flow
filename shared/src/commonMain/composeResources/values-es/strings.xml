@@ -2645,4 +2645,24 @@
     <string name="gflow_status_live_radio">Radio en vivo · motor de audio de G-Flow</string>
     <string name="gflow_status_automix_crossfade">Automix · transición en %1$d s</string>
     <string name="gflow_status_automix_analyzing">Automix · analizando ambas canciones…</string>
+    <string name="local_folders">Carpetas</string>
+    <string name="local_artists">Artistas</string>
+    <string name="local_albums">Álbumes</string>
+    <string name="local_songs">Canciones</string>
+    <string name="local_music_empty">No se encontraron archivos de audio en el teléfono</string>
+    <string name="local_permission_required">Se necesita permiso de almacenamiento para leer tu música local</string>
+    <string name="local_grant_permission">Dar permiso</string>
+    <string name="local_rescan">Volver a escanear</string>
+    <string name="local_play_all">Reproducir todo</string>
+    <string name="local_shuffle">Aleatorio</string>
+    <string name="local_sort">Ordenar</string>
+    <string name="local_sort_title_asc">Título (A–Z)</string>
+    <string name="local_sort_title_desc">Título (Z–A)</string>
+    <string name="local_sort_artist">Artista</string>
+    <string name="local_sort_duration">Duración</string>
+    <string name="local_sort_date_added">Añadidas recientemente</string>
+    <string name="local_track_count">%1$d canciones</string>
+    <string name="local_artist_meta">%1$d canciones • %2$d álbumes</string>
+    <string name="local_album_meta">%1$s • %2$d canciones</string>
+    <string name="local_path">Ruta</string>
 </resources>

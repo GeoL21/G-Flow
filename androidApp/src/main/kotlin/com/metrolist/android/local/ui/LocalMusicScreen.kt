@@ -12,6 +12,7 @@
 
 package com.metrolist.android.local.ui
 
+import androidx.compose.material3.Card
 import com.metrolist.shared.ui.motion.Motion
 import android.Manifest
 import android.content.Intent
@@ -795,17 +796,19 @@ private fun FoldersTabContent(
     ) {
         items(folders, key = { it.path }) { folder ->
             val accent = remember(folder.name) { accentColorFromString(folder.name) }
-            ElevatedCard(
+            // G-Flow: tarjeta plana y opaca. La de Elegant era translúcida con sombra, y la sombra
+            // se veía a través como una segunda tarjeta dentro.
+            Card(
+                onClick = { onFolderClick(folder) },
                 colors =
-                    CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .animateItem()
-                        .clickable { onFolderClick(folder) },
+                        .animateItem(),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -901,10 +904,12 @@ private fun ArtistsTabContent(
         items(artists, key = { it.name }) { artist ->
             val accent = remember(artist.name) { accentColorFromString(artist.name) }
             ElevatedCard(
+                // G-Flow: opaca y sin sombra (la sombra se veía a través como una segunda tarjeta).
                 colors =
                     CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.dp),
                 shape = RoundedCornerShape(16.dp),
                 modifier =
                     Modifier
@@ -996,10 +1001,12 @@ private fun AlbumsTabContent(
         items(albums, key = { "${it.id}_${it.title}_${it.artist}" }) { album ->
             val fallbackColor = remember(album.title) { accentColorFromString(album.title) }
             ElevatedCard(
+                // G-Flow: opaca y sin sombra (la sombra se veía a través como una segunda tarjeta).
                 colors =
                     CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
+                elevation = CardDefaults.elevatedCardElevation(defaultElevation = 0.dp),
                 shape = RoundedCornerShape(16.dp),
                 modifier =
                     Modifier
