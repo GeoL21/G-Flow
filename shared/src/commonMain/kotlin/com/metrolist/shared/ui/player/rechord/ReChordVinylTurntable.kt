@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import com.metrolist.shared.ui.motion.frecuenciaAlta
 import androidx.compose.ui.graphics.CompositingStrategy
 import com.metrolist.shared.ui.motion.Motion
 import kotlin.math.pow
@@ -275,6 +276,12 @@ fun ReChordVinylTurntable(
                 },
             contentAlignment = Alignment.Center,
         ) {
+            // G-Flow (120 Hz): las capas del disco solo se giran y no se vuelven a dibujar, así que no
+            // piden frecuencia. Este punto invisible se redibuja cada cuadro mientras el disco gira y
+            // pide 120 Hz; cuando el disco se detiene deja de dibujarse y la pantalla puede bajar.
+            Canvas(Modifier.size(1.dp).frecuenciaAlta().graphicsLayer()) {
+                if (rotationDegrees < 0f) drawRect(Color.Transparent)
+            }
             // Drop shadow halo beneath record
             Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
                 val r = size.minDimension / 2f
