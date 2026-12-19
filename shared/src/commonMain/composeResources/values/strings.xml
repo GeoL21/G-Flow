@@ -5645,4 +5645,5 @@
     <string name="gflow_status_live_radio">Live radio · G-Flow audio engine</string>
     <string name="gflow_status_automix_crossfade">Automix · crossfading in %1$d s</string>
     <string name="gflow_status_automix_analyzing">Automix · analyzing both tracks…</string>
+    <string name="local_track_count_one">1 track</string>
 </resources>

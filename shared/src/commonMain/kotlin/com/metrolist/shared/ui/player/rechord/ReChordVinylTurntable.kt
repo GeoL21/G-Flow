@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import androidx.compose.ui.graphics.CompositingStrategy
 import com.metrolist.shared.ui.motion.Motion
 import kotlin.math.pow
 import kotlin.math.abs
@@ -275,7 +276,7 @@ fun ReChordVinylTurntable(
             contentAlignment = Alignment.Center,
         ) {
             // Drop shadow halo beneath record
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
                 val r = size.minDimension / 2f
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -297,7 +298,11 @@ fun ReChordVinylTurntable(
                 Box(
                     modifier = Modifier
                         .size(centerLabelDiameterDp)
-                        .graphicsLayer { rotationZ = rotationDegrees }
+                        .graphicsLayer {
+                            rotationZ = rotationDegrees
+                            // G-Flow (120 Hz): se pinta una vez en su propia capa y cada cuadro solo se gira.
+                            compositingStrategy = CompositingStrategy.Offscreen
+                        }
                         .clip(CircleShape)
                         .background(Color(0xFF141416)),
                 ) {
@@ -312,12 +317,16 @@ fun ReChordVinylTurntable(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer { rotationZ = rotationDegrees },
+                        .graphicsLayer {
+                            rotationZ = rotationDegrees
+                            // G-Flow (120 Hz): se pinta una vez en su propia capa y cada cuadro solo se gira.
+                            compositingStrategy = CompositingStrategy.Offscreen
+                        },
                 ) {
                     drawPictureDiscGrooves()
                 }
                 // Stationary top-down anisotropic light sheen so lighting feels physically real
-                Canvas(modifier = Modifier.fillMaxSize()) {
+                Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
                     drawSpecularSheen(highlightColor = Color.White.copy(alpha = 0.20f))
                     drawCenterSpindle(outerColor = Color.White.copy(alpha = 0.22f))
                 }
@@ -326,20 +335,28 @@ fun ReChordVinylTurntable(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .graphicsLayer { rotationZ = rotationDegrees },
+                        .graphicsLayer {
+                            rotationZ = rotationDegrees
+                            // G-Flow (120 Hz): se pinta una vez en su propia capa y cada cuadro solo se gira.
+                            compositingStrategy = CompositingStrategy.Offscreen
+                        },
                 ) {
                     drawClassicVinylSurface(discColors)
                 }
                 // Stationary anisotropic specular light sweep across the grooves
-                Canvas(modifier = Modifier.fillMaxSize()) {
+                Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
                     drawSpecularSheen(highlightColor = discColors.highlightColor.copy(alpha = 0.42f))
                 }
                 // Rotating center artwork label
                 Box(
                     modifier = Modifier
                         .size(centerLabelDiameterDp)
-                        .graphicsLayer { rotationZ = rotationDegrees }
                         .shadow(elevation = 6.dp, shape = CircleShape)
+                        .graphicsLayer {
+                            rotationZ = rotationDegrees
+                            // G-Flow (120 Hz): se pinta una vez en su propia capa y cada cuadro solo se gira.
+                            compositingStrategy = CompositingStrategy.Offscreen
+                        }
                         .clip(CircleShape)
                         .background(Color(0xFF111113)),
                 ) {
@@ -351,7 +368,7 @@ fun ReChordVinylTurntable(
                     )
                 }
                 // Label ring & spindle pin
-                Canvas(modifier = Modifier.fillMaxSize()) {
+                Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
                     val labelRadius = size.minDimension * 0.28f
                     drawCircle(
                         color = Color.Black.copy(alpha = 0.45f),
@@ -364,7 +381,7 @@ fun ReChordVinylTurntable(
         }
 
         // Articulated Metallic Tonearm (top-right corner)
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             drawTonearm(angleDegrees = tonearmAngle, armLengthPx = targetArmLengthPx)
         }
     }

@@ -147,6 +147,7 @@ import com.metrolist.shared.generated.resources.local_sort_duration
 import com.metrolist.shared.generated.resources.local_sort_title_asc
 import com.metrolist.shared.generated.resources.local_sort_title_desc
 import com.metrolist.shared.generated.resources.local_track_count
+import com.metrolist.shared.generated.resources.local_track_count_one
 import com.metrolist.shared.generated.resources.ok
 import com.metrolist.shared.generated.resources.play_next
 import com.metrolist.shared.generated.resources.search
@@ -841,7 +842,7 @@ private fun FoldersTabContent(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = stringResource(Res.string.local_track_count, folder.trackCount),
+                            text = if (folder.trackCount == 1) stringResource(Res.string.local_track_count_one) else stringResource(Res.string.local_track_count, folder.trackCount),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary,
                             maxLines = 1,
@@ -1561,7 +1562,7 @@ private fun FolderDetailView(
     Column(modifier = Modifier.fillMaxSize()) {
         DetailHeader(
             title = folder.name,
-            subtitle = stringResource(Res.string.local_track_count, displayedTracks.size),
+            subtitle = if (displayedTracks.size == 1) stringResource(Res.string.local_track_count_one) else stringResource(Res.string.local_track_count, displayedTracks.size),
             heroContent = null,
             onBack = onBack,
             onPlayAll = { if (displayedTracks.isNotEmpty()) onPlaySong(0, displayedTracks) },

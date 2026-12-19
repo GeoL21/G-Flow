@@ -2665,4 +2665,5 @@
     <string name="local_artist_meta">%1$d canciones • %2$d álbumes</string>
     <string name="local_album_meta">%1$s • %2$d canciones</string>
     <string name="local_path">Ruta</string>
+    <string name="local_track_count_one">1 canción</string>
 </resources>
