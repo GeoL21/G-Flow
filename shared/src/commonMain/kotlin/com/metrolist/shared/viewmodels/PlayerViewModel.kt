@@ -382,12 +382,11 @@ class PlayerViewModel(
                 playerConnection.currentSong.map { it?.id to it?.thumbnail }.distinctUntilChanged(),
                 snapshotFlow { Settings.shared.playerBackgroundStyle },
             ) { (id, thumbnail), style ->
-                id to
-                    thumbnail.takeIf {
-                        style == PlayerBackgroundStyle.GRADIENT || style == PlayerBackgroundStyle.ANIMATED_GRADIENT
-                    }
-            }.distinctUntilChanged().collectLatestWhileVisible(artworkVisible) { (id, thumbnail) ->
-                extractColors(id, thumbnail)
+                // G-Flow: el color de la portada se saca siempre (el vinilo lo usa); el degradado
+                // de fondo solo se aplica con los estilos de fondo en degradado, como antes.
+                Triple(id, thumbnail, style == PlayerBackgroundStyle.GRADIENT || style == PlayerBackgroundStyle.ANIMATED_GRADIENT)
+            }.distinctUntilChanged().collectLatestWhileVisible(artworkVisible) { (id, thumbnail, gradient) ->
+                extractColors(id, thumbnail, gradient)
             }
         }
         viewModelScope.launch {
@@ -1058,6 +1057,7 @@ class PlayerViewModel(
     private suspend fun extractColors(
         songId: String?,
         thumbnailUrl: String?,
+        includeGradient: Boolean = true,
     ) {
         if (songId == null || thumbnailUrl == null) {
             _uiState.value =
@@ -1086,7 +1086,12 @@ class PlayerViewModel(
         _uiState.value =
             _uiState.value.copy(
                 dominantColor = colors?.dominant ?: DefaultThemeColor,
-                gradientColors = colors?.gradient ?: createDefaultGradient(DefaultThemeColor),
+                gradientColors =
+                    if (includeGradient) {
+                        colors?.gradient ?: createDefaultGradient(DefaultThemeColor)
+                    } else {
+                        createDefaultGradient(DefaultThemeColor)
+                    },
             )
     }
 
