@@ -14,6 +14,8 @@
 
 package com.metrolist.shared.ui.player
 
+import androidx.compose.ui.unit.IntOffset
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -684,6 +686,13 @@ fun QueueScreen(
                             ReorderableItem(
                                 state = reorderableState,
                                 key = track.uniqueKey,
+                                // G-Flow: al reordenar, las canciones vecinas se apartan con Micro.
+                                animateItemModifier =
+                                    Modifier.animateItem(
+                                        fadeInSpec = Motion.fadeIn(),
+                                        placementSpec = Motion.micro(IntOffset(1, 1)),
+                                        fadeOutSpec = Motion.fadeOut(),
+                                    ),
                                 // A no-op drop inside the selection leaves the drag library waiting for a move.
                                 enabled = track.isReorderTarget(draggingEntryKey, state.selectedEntryKeys),
                             ) {

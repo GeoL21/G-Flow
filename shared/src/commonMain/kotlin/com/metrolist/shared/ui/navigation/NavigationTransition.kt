@@ -98,12 +98,24 @@ class NavigationMotion internal constructor(
             val fade: FiniteAnimationSpec<Float> =
                 if (gesture) tween(GESTURE_SPAN_MS, easing = LinearEasing) else Motion.smoothEffect()
             if (isPop) {
-                (slideInHorizontally(slide) { -it / 3 } + fadeIn(fade, initialAlpha = 0.6f))
+                (slideInHorizontally(slide) { -it / 3 } + fadeIn(fade))
                     .togetherWith(slideOutHorizontally(slide) { it })
             } else {
                 slideInHorizontally(slide) { it }
-                    .togetherWith(slideOutHorizontally(slide) { -it / 3 } + fadeOut(fade, targetAlpha = 0.6f))
+                    .togetherWith(slideOutHorizontally(slide) { -it / 3 } + fadeOut(fade))
             }.apply { targetContentZIndex = if (isPop) -1f else 1f }
+        }
+
+    /**
+     * G-Flow: cambio de pestaña. La anterior se va rápido (90 ms) y la nueva aparece con un
+     * fundido corto, así nunca se ven las dos a la vez.
+     */
+    fun tabTransition(): ContentTransform =
+        if (enabled) {
+            fadeIn(tween(Motion.FADE_MS, delayMillis = TAB_EXIT_MS, easing = Motion.EaseOut))
+                .togetherWith(fadeOut(tween(TAB_EXIT_MS, easing = Motion.EaseInOut)))
+        } else {
+            EnterTransition.None togetherWith ExitTransition.None
         }
 
     fun predictiveBackTransition(
@@ -113,6 +125,7 @@ class NavigationMotion internal constructor(
 }
 
 private const val GESTURE_SPAN_MS = 300
+private const val TAB_EXIT_MS = 90
 
 @Composable
 fun rememberNavigationMotion(): NavigationMotion {

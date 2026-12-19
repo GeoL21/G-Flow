@@ -5,6 +5,9 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.runtime.collectAsState
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.TempoPitchControls
@@ -313,7 +316,11 @@ fun ElegantNowPlayingScreen(
                 ) {
                     AnimatedContent(
                         targetState = skin,
-                        transitionSpec = { fadeIn(Motion.fadeIn()) togetherWith fadeOut(Motion.fadeOut()) },
+                        // G-Flow: el estilo nuevo entra desde la derecha con PushPop y fundido.
+                        transitionSpec = {
+                            (slideInHorizontally(Motion.pushPop(IntOffset(1, 1))) { it / 4 } + fadeIn(Motion.fadeIn())) togetherWith
+                                (slideOutHorizontally(Motion.pushPop(IntOffset(1, 1))) { -it / 4 } + fadeOut(Motion.fadeOut()))
+                        },
                         label = "elegantSkinTransition",
                     ) { activeSkin ->
                         when (activeSkin) {

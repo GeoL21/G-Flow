@@ -27,6 +27,8 @@ data class NavigationChange(
     val source: Screen,
     val destination: Screen,
     val isPop: Boolean = false,
+    /** G-Flow: cambio entre pestañas (Inicio, Buscar, Biblioteca…): se anima con un fundido corto. */
+    val isTabSwitch: Boolean = false,
 ) {
     val pattern: NavigationPattern
         get() = if (isPop) navigationPattern(destination, source) else navigationPattern(source, destination)

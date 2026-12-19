@@ -1783,10 +1783,14 @@ fun MetrolistApp(
                                                                         targetState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
                                                                         ) as? Screen
-                                                                    navigationMotion.transition(
-                                                                        navigationState.containers.pagePattern(source, destination),
-                                                                        origin = navigationState.containers.pageOrigin(destination),
-                                                                    )
+                                                                    if (navigationState.containers.change?.isTabSwitch == true) {
+                                                                        navigationMotion.tabTransition()
+                                                                    } else {
+                                                                        navigationMotion.transition(
+                                                                            navigationState.containers.pagePattern(source, destination),
+                                                                            origin = navigationState.containers.pageOrigin(destination),
+                                                                        )
+                                                                    }
                                                                 },
                                                                 popTransitionSpec = {
                                                                     val source =
@@ -1797,11 +1801,15 @@ fun MetrolistApp(
                                                                         initialState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
                                                                         ) as? Screen
-                                                                    navigationMotion.transition(
-                                                                        navigationState.containers.pagePattern(source, destination),
-                                                                        isPop = true,
-                                                                        origin = navigationState.containers.pageOrigin(destination),
-                                                                    )
+                                                                    if (navigationState.containers.change?.isTabSwitch == true) {
+                                                                        navigationMotion.tabTransition()
+                                                                    } else {
+                                                                        navigationMotion.transition(
+                                                                            navigationState.containers.pagePattern(source, destination),
+                                                                            isPop = true,
+                                                                            origin = navigationState.containers.pageOrigin(destination),
+                                                                        )
+                                                                    }
                                                                 },
                                                                 predictivePopTransitionSpec = {
                                                                     val source =

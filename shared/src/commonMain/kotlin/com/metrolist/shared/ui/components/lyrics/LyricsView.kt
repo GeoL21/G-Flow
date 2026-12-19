@@ -16,6 +16,7 @@
 
 package com.metrolist.shared.ui.components.lyrics
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -997,10 +998,8 @@ fun LyricsView(
                                 lazyListState.scrollBy(centerOffset.toFloat() - leadPx)
                                 scrollShifter.suppress(LYRICS_FORCED_SCROLL_MS.toLong())
                                 withContext(FixedMotionDurationScale) {
-                                    lazyListState.animateScrollBy(
-                                        leadPx,
-                                        tween(LYRICS_FORCED_SCROLL_MS, easing = LyPlusScrollEasing),
-                                    )
+                                    // G-Flow: el salto a la línea actual (tras adelantar) usa Smooth.
+                                    lazyListState.animateScrollBy(leadPx, Motion.smooth())
                                 }
                             }
                             items = lazyListState.layoutInfo.visibleItemsInfo

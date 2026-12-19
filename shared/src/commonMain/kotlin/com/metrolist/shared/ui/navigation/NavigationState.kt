@@ -212,12 +212,13 @@ class Navigator(
         val currentStack = state.backStacks.getValue(state.topLevelRoute)
         state.forwardRoutes.add(ForwardRoute(state.topLevelRoute, state.currentRoute))
 
-        if (currentStack.last() == state.topLevelRoute) {
+        val tabSwitch = currentStack.last() == state.topLevelRoute
+        if (tabSwitch) {
             state.topLevelRoute = state.startRoute
         } else {
             currentStack.removeLastOrNull()
         }
-        state.containers.navigate(NavigationChange(previous, state.currentRoute, isPop = true))
+        state.containers.navigate(NavigationChange(previous, state.currentRoute, isPop = true, isTabSwitch = tabSwitch))
         return true
     }
 
@@ -239,6 +240,7 @@ class Navigator(
                 requestedRoute
             }
         if (clearForwardRoutes) state.forwardRoutes.clear()
+        val tabSwitch = route in state.backStacks && route != state.topLevelRoute
         if (route in state.backStacks) {
             if (route == state.topLevelRoute) {
                 val stack = state.backStacks.getValue(route)
@@ -249,7 +251,7 @@ class Navigator(
             val stack = state.backStacks[state.topLevelRoute] ?: return
             if (stack.lastOrNull() != route) stack.add(route)
         }
-        state.containers.navigate(NavigationChange(previous, state.currentRoute), reuseOrigin = !clearForwardRoutes)
+        state.containers.navigate(NavigationChange(previous, state.currentRoute, isTabSwitch = tabSwitch), reuseOrigin = !clearForwardRoutes)
     }
 }
 
