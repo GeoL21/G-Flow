@@ -7,6 +7,8 @@
 
 package com.metrolist.android
 
+import androidx.compose.ui.contentcapture.ContentCaptureManager
+import androidx.compose.ui.ExperimentalComposeUiApi
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -139,7 +141,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var startupPresentation: StartupPresentation
     private var startupTraceOpen = false
 
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        // G-Flow: Compose no le manda a "Content Capture" (funciones inteligentes del sistema) el
+        // contenido de la pantalla cada 100 ms; en el scroll costaba un cuadro perdido cada vez.
+        ContentCaptureManager.isEnabled = false
         val app = application as App
         val recovery = app.recovery
         val startedAt = SystemClock.elapsedRealtime()
