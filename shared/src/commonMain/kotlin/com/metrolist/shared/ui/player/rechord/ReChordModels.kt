@@ -7,6 +7,9 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import com.materialkolor.ktx.toHct
+import com.materialkolor.ktx.toColor
+import com.materialkolor.hct.Hct
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
@@ -96,6 +99,11 @@ enum class VinylDiscFinish(
     ),
 }
 
+private const val VINYL_GRAY_CHROMA = 8.0
+private const val VINYL_MIN_CHROMA = 42.0
+private const val VINYL_MIN_TONE = 42.0
+private const val VINYL_MAX_TONE = 62.0
+
 /** Colores con los que se dibuja el disco. */
 @Immutable
 data class VinylDiscColors(
@@ -110,10 +118,15 @@ data class VinylDiscColors(
  */
 fun VinylDiscFinish.colorsFor(artworkColor: Color): VinylDiscColors {
     if (this == VinylDiscFinish.ARTWORK && artworkColor != Color.Unspecified && artworkColor.alpha >= 0.1f) {
+        // Disco vivo: se sube la croma del color de la portada y se lleva a un tono medio.
+        // Las portadas grises (croma baja) se quedan grises para no inventar un color.
+        val hct = artworkColor.toHct()
+        val chroma = if (hct.chroma < VINYL_GRAY_CHROMA) hct.chroma else maxOf(hct.chroma * 1.4, VINYL_MIN_CHROMA)
+        val vivid = Hct.from(hct.hue, chroma, hct.tone.coerceIn(VINYL_MIN_TONE, VINYL_MAX_TONE)).toColor()
         return VinylDiscColors(
-            baseColor = lerp(artworkColor, Color.Black, 0.25f),
-            grooveTint = lerp(artworkColor, Color.Black, 0.70f),
-            highlightColor = lerp(artworkColor, Color.White, 0.65f),
+            baseColor = vivid,
+            grooveTint = lerp(vivid, Color.Black, 0.45f),
+            highlightColor = lerp(vivid, Color.White, 0.60f),
         )
     }
     return VinylDiscColors(baseColor, grooveTint, highlightColor)
