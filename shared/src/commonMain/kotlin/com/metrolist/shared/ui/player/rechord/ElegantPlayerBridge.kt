@@ -5,6 +5,11 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import com.metrolist.shared.generated.resources.gflow_status_automix_analyzing
+import com.metrolist.shared.generated.resources.gflow_status_automix_crossfade
+import com.metrolist.shared.generated.resources.gflow_status_live_radio
+import com.metrolist.shared.generated.resources.Res
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -229,9 +234,9 @@ fun ElegantPlayerHost(
     val remainingSec = ((durationMs - livePositionMs).coerceAtLeast(0L) / 1000L).toInt()
     val automixStatus =
         when {
-            uiState.isResourceLive -> "Radio en vivo · Elegant Audio Engine"
-            durationMs > 0L && remainingSec in 1..20 -> "Automix · crossfading in $remainingSec s"
-            uiState.isPlaying -> "Automix · analysing both tracks..."
+            uiState.isResourceLive -> stringResource(Res.string.gflow_status_live_radio)
+            durationMs > 0L && remainingSec in 1..20 -> stringResource(Res.string.gflow_status_automix_crossfade, remainingSec)
+            uiState.isPlaying -> stringResource(Res.string.gflow_status_automix_analyzing)
             else -> null
         }
 

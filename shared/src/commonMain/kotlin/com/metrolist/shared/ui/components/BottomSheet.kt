@@ -12,6 +12,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
@@ -413,6 +414,7 @@ class BottomSheetState(
     initialAnchor: Int = DISMISSED_ANCHOR,
     private val spatialSpec: AnimationSpec<Dp>,
     private val isDismissible: Boolean = true,
+    private val pxPerDp: () -> Float = { 1f },
 ) : DraggableState by draggableState {
     var collapsedBound by mutableStateOf(initialCollapsedBound)
         private set
@@ -590,39 +592,62 @@ class BottomSheetState(
         }
     }
 
+    /**
+     * G-Flow (Fase 2, parte B): al soltar se proyecta adónde llegaría la hoja con la inercia de
+     * iOS (0.998) y se va al ancla más cercana a esa proyección; un lanzamiento rápido siempre
+     * va en su dirección. El viaje usa el resorte SheetDrag y arranca con la velocidad del dedo.
+     * [velocity] en px/s, positiva hacia arriba.
+     */
     fun performFling(
         velocity: Float,
         onDismiss: (() -> Unit)?,
     ) {
-        if (velocity > 250) {
-            expand()
-        } else if (velocity < -250) {
-            if (value < collapsedBound && onDismiss != null) {
-                dismiss(onDismiss)
-            } else {
-                collapse()
-            }
-        } else {
-            val dismissThreshold = dismissedBound + (collapsedBound - dismissedBound) / 2
-            val expandThreshold = collapsedBound + (expandedBound - collapsedBound) / 2
-
+        val velocityDp = velocity / pxPerDp()
+        val projected = value.value + velocityDp * FLING_PROJECTION_S
+        val canDismiss = isDismissible && onDismiss != null && dismissedBound < collapsedBound
+        val anchor =
             when {
-                value < dismissThreshold -> {
-                    if (onDismiss != null) {
-                        dismiss(onDismiss)
-                    } else {
-                        collapse()
-                    }
+                velocity > FAST_FLING_PX_S -> {
+                    EXPANDED_ANCHOR
                 }
 
-                value < expandThreshold -> {
-                    collapse()
+                velocity < -FAST_FLING_PX_S -> {
+                    if (value < collapsedBound && canDismiss) DISMISSED_ANCHOR else COLLAPSED_ANCHOR
                 }
 
                 else -> {
-                    expand()
+                    val options =
+                        buildList {
+                            add(COLLAPSED_ANCHOR to collapsedBound.value)
+                            add(EXPANDED_ANCHOR to expandedBound.value)
+                            if (canDismiss) add(DISMISSED_ANCHOR to dismissedBound.value)
+                        }
+                    options.minBy { abs(it.second - projected) }.first
                 }
             }
+        flingTo(anchor, velocityDp, onDismiss)
+    }
+
+    private fun flingTo(
+        anchor: Int,
+        velocityDp: Float,
+        onDismiss: (() -> Unit)?,
+    ) {
+        onDismissComplete = if (anchor == DISMISSED_ANCHOR) onDismiss else null
+        changeAnchor(anchor)
+        val target =
+            when (anchor) {
+                EXPANDED_ANCHOR -> expandedBound
+                DISMISSED_ANCHOR -> dismissedBound
+                else -> collapsedBound
+            }
+        coroutineScope.launch {
+            animatable.animateTo(
+                targetValue = target,
+                animationSpec = Motion.sheetDrag(SHEET_THRESHOLD),
+                initialVelocity = Dp(velocityDp),
+            )
+            if (anchor == DISMISSED_ANCHOR) completeDismissal()
         }
     }
 
@@ -699,6 +724,15 @@ internal fun bottomSheetAcceptsInput(
     isDragging: Boolean,
 ): Boolean = targetAnchor == EXPANDED_ANCHOR && (isSettledExpanded || isDragging)
 
+/** Cuánto “viaja” la hoja tras soltar: (0.998 / (1 − 0.998)) ms = 0.499 s de velocidad. */
+private const val FLING_PROJECTION_S = 0.499f
+
+/** Lanzamiento rápido (px/s): va en su dirección aunque la proyección no llegue. */
+private const val FAST_FLING_PX_S = 1200f
+
+/** La hoja se da por llegada a 1 px. */
+private val SHEET_THRESHOLD = Dp(0.5f)
+
 const val EXPANDED_ANCHOR = 2
 const val COLLAPSED_ANCHOR = 1
 const val DISMISSED_ANCHOR = 0
@@ -731,7 +765,8 @@ fun rememberBottomSheetState(
             }
         }
     val currentDensity by rememberUpdatedState(density)
-    val spatialSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
+    // G-Flow: abrir y cerrar el reproductor (también con un toque) usa el resorte SheetDrag.
+    val spatialSpec = Motion.sheetDrag<Dp>(Dp(0.5f))
     val state =
         remember(coroutineScope, spatialSpec, isDismissible) {
             BottomSheetState(
@@ -748,6 +783,7 @@ fun rememberBottomSheetState(
                 initialAnchor = previousAnchor,
                 spatialSpec = spatialSpec,
                 isDismissible = isDismissible,
+                pxPerDp = { currentDensity.density },
             )
         }
     LaunchedEffect(state, dismissedBound, expandedBound, collapsedBound) {

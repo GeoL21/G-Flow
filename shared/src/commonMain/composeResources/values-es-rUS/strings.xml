@@ -2174,4 +2174,7 @@
     <string name="app_icon_gflow_disco">Disco</string>
     <string name="app_icon_gflow_claro">Claro</string>
     <string name="app_icon_gflow_google">Colores de Google</string>
+    <string name="gflow_status_live_radio">Radio en vivo · motor de audio de G-Flow</string>
+    <string name="gflow_status_automix_crossfade">Automix · transición en %1$d s</string>
+    <string name="gflow_status_automix_analyzing">Automix · analizando ambas canciones…</string>
 </resources>

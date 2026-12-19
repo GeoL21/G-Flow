@@ -5642,4 +5642,7 @@
     <string name="app_icon_gflow_disco">Disc</string>
     <string name="app_icon_gflow_claro">Light</string>
     <string name="app_icon_gflow_google">Google colors</string>
+    <string name="gflow_status_live_radio">Live radio · G-Flow audio engine</string>
+    <string name="gflow_status_automix_crossfade">Automix · crossfading in %1$d s</string>
+    <string name="gflow_status_automix_analyzing">Automix · analyzing both tracks…</string>
 </resources>

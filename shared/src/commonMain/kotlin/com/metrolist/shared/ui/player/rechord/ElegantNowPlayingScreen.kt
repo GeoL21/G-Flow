@@ -529,17 +529,25 @@ fun ElegantNowPlayingScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (!automixStatus.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = automixStatus,
-                            color = palette.onBackground.copy(alpha = 0.44f),
-                            fontSize = 11.sp,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    // G-Flow: la línea de estado siempre ocupa su lugar (aparece y se va con un
+                    // fundido), así el reproductor no salta cuando cambia.
+                    Spacer(modifier = Modifier.height(2.dp))
+                    val statusAlpha by animateFloatAsState(
+                        targetValue = if (automixStatus.isNullOrBlank()) 0f else 1f,
+                        animationSpec = Motion.fadeIn(),
+                        label = "estadoAutomix",
+                    )
+                    var lastStatus by remember { mutableStateOf("") }
+                    if (!automixStatus.isNullOrBlank()) lastStatus = automixStatus
+                    Text(
+                        text = lastStatus.ifEmpty { " " },
+                        color = palette.onBackground.copy(alpha = 0.44f),
+                        fontSize = 11.sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.graphicsLayer { alpha = statusAlpha },
+                    )
                 }
 
                 // ── Track Continuity Progress Bar (Seekbar) ──────────────────
