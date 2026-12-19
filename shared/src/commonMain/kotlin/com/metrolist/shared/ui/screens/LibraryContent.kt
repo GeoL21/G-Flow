@@ -9,6 +9,9 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.motion.Motion
+import com.metrolist.shared.ui.motion.escalonado
+import com.metrolist.shared.ui.motion.AparicionEscalonada
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -428,6 +431,7 @@ fun LibraryContent(
                         }
                     }
                 val reorderScrollConnection = remember(reorderState) { LibraryReorderScrollConnection { reorderState.isAnyItemDragging } }
+                AparicionEscalonada(if (isGridView) Motion.STAGGER_ROW_MS else Motion.STAGGER_ITEM_MS) {
                 DragScrollableGrid(
                     columns =
                         if (!isGridView) {
@@ -500,7 +504,7 @@ fun LibraryContent(
                         span = { GridItemSpan(if (isGridView) 1 else maxLineSpan) },
                     ) { index ->
                         val playlist = searchedAutoPlaylists[index]
-                        Box(Modifier.animateItem()) {
+                        Box(Modifier.escalonado().animateItem()) {
                             itemContainer(
                                 HiddenLibraryItem(
                                     HiddenLibraryItemType.AUTO,
@@ -551,7 +555,7 @@ fun LibraryContent(
                                     .getOrNull(targetIndex)
                                     ?.takeIf { targetIndex != index }
                                     ?.let { { moveItem(item, it) } }
-                            ReorderableItem(reorderState, key = item.libraryReorderKey, enabled = reorderEnabled) {
+                            ReorderableItem(reorderState, key = item.libraryReorderKey, modifier = Modifier.escalonado(), enabled = reorderEnabled) {
                                 val dragHandleModifier =
                                     Modifier.draggableHandle(
                                         enabled = reorderEnabled,
@@ -597,6 +601,7 @@ fun LibraryContent(
                             }
                         }
                     }
+                }
                 }
             }
         }

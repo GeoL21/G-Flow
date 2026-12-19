@@ -60,9 +60,10 @@ fun ReChordAudioStudioDialog(
     accentColor: Color,
     onUpdateState: (ReChordStudioState) -> Unit,
     onDismiss: () -> Unit,
+    onOpenEqualizer: () -> Unit = {},
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-                    val tabs = listOf("EQ 12B", "DAC", "Vinilo", "Sesión")
+                    val tabs = listOf("EQ", "DAC", "Vinilo", "Sesión")
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -90,7 +91,7 @@ fun ReChordAudioStudioDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Elegant · Audio Studio",
+                        text = "G-Flow · Audio Studio",
                         color = Color.White,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
@@ -157,7 +158,7 @@ fun ReChordAudioStudioDialog(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (selectedTab) {
-                        0 -> EqualizerAndReplayGainTab(studioState, accentColor, onUpdateState)
+                        0 -> EqualizerLinkTab(accentColor, onOpenEqualizer)
                         1 -> DacAndBufferTab(studioState, lookAheadTracks, accentColor, onUpdateState)
                         2 -> VinylStudioTab(studioState, accentColor, onUpdateState)
                         else -> SessionAndLoopTab(studioState, currentProgress, accentColor, onUpdateState)
@@ -186,6 +187,40 @@ fun ReChordAudioStudioDialog(
     }
 }
 
+/**
+ * G-Flow: el EQ de 12 bandas de Elegant era solo de adorno (nunca llegaba al audio). Esta pestaña
+ * lleva al ecualizador real de la app, MetroEq, sin tocar nada del sonido.
+ */
+@Composable
+private fun EqualizerLinkTab(
+    accent: Color,
+    onOpenEqualizer: () -> Unit,
+) {
+    StudioSectionCard {
+        Text("Ecualizador", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            "El ecualizador de G-Flow (MetroEq): bandas paramétricas, perfiles AutoEq para tus " +
+                "audífonos, preamplificador y perfiles guardados. Los cambios se oyen al instante.",
+            color = Color.White.copy(alpha = 0.62f),
+            fontSize = 12.sp,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
+                .background(accent)
+                .clickable(onClick = onOpenEqualizer)
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Abrir ecualizador", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Suppress("unused")
 @Composable
 private fun EqualizerAndReplayGainTab(
     state: ReChordStudioState,

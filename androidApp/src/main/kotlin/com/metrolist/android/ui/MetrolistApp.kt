@@ -9,6 +9,7 @@
 
 package com.metrolist.android.ui
 
+import com.metrolist.shared.ui.motion.RubberBandOverscrollFactory
 import com.metrolist.shared.ui.motion.Motion
 import android.app.SearchManager
 import android.content.Context
@@ -953,8 +954,8 @@ fun MetrolistApp(
         val menuState = remember { MenuState() }
         val menuAnchor = rememberCursorContextMenuState()
         val navigationMotion = rememberNavigationMotion()
-        // Stretch overscroll re-renders the whole list into an offscreen layer every frame at the edges.
-        val overscrollFactory = LocalOverscrollFactory.current
+        // G-Flow: efecto liga de iOS en todas las listas (solo mueve una capa, no redibuja la lista).
+        val overscrollFactory = remember { RubberBandOverscrollFactory() }
 
         var tvAppHasFocus by remember { mutableStateOf(false) }
         NavigationContentProvider(

@@ -106,7 +106,7 @@ fun buildElegantPipelineInfo(
             fidelityScore = 78,
             qualityTitle = "Live Broadcast",
             qualitySubtitle = "Streaming radio · Handled by Android",
-            losslessBadgeText = "Radio en vivo · Elegant Audio Engine",
+            losslessBadgeText = "Radio en vivo · motor de audio de G-Flow",
             isLossless = false,
             isLiveRadio = true,
         )

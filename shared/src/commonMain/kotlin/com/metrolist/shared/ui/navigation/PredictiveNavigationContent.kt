@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.navigation
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
@@ -60,12 +61,18 @@ fun <T> PredictiveNavigationContent(
                 }
 
                 finishBack != null && finishBack.first == targetState -> {
-                    if (motion.enabled) state.animateTo(finishBack.second) else state.snapTo(finishBack.second)
+                    // Al soltar el gesto, lo que falta del regreso se anima con PushPop.
+                    if (motion.enabled) state.animateTo(finishBack.second, Motion.pushPop(Motion.THRESHOLD_SCALE_ALPHA)) else state.snapTo(finishBack.second)
                     onBack()
                 }
 
                 motion.enabled -> {
-                    state.animateTo(targetState)
+                    // Gesto cancelado: la pantalla vuelve a su sitio con PushPop.
+                    if (state.fraction > 0f && state.currentState != state.targetState) {
+                        state.animateTo(targetState, Motion.pushPop(Motion.THRESHOLD_SCALE_ALPHA))
+                    } else {
+                        state.animateTo(targetState)
+                    }
                 }
 
                 else -> {
@@ -82,7 +89,7 @@ fun <T> PredictiveNavigationContent(
             val pop = gesture != null || finishBack != null || isPop
             val source = if (pop) targetState else initialState
             val destination = if (pop) initialState else targetState
-            motion.transition(pattern(source, destination), pop, origin(destination)) using null
+            motion.transition(pattern(source, destination), pop, origin(destination), gesture = gesture != null || finishBack != null) using null
         },
     ) { destination ->
         val settled = this.transition.acceptsInput(EnterExitState.Visible)

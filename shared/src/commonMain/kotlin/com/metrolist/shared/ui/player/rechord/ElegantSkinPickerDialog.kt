@@ -58,7 +58,7 @@ fun ElegantSkinPickerDialog(
                 .padding(20.dp),
         ) {
             Text(
-                text = "Estilo de Reproductor · Elegant",
+                text = "Estilo de reproductor · G-Flow",
                 color = Color.White,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,

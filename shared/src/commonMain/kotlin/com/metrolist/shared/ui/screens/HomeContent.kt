@@ -9,6 +9,9 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.motion.Motion
+import com.metrolist.shared.ui.motion.escalonado
+import com.metrolist.shared.ui.motion.AparicionEscalonada
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -232,6 +235,7 @@ fun HomeContent(
         val effectiveShelves =
             shelves ?: (shelfCache ?: localShelfCache).build(uiState, text, maxWidth)
 
+        AparicionEscalonada(Motion.STAGGER_ITEM_MS) {
         DragScrollableColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().nestedScroll(paginationScrollConnection).desktopArrowScroll(listState),
@@ -281,6 +285,7 @@ fun HomeContent(
                     }
                 }
             }
+        }
         }
 
         HomeRevalidationIndicator(
@@ -509,6 +514,7 @@ fun LazyListScope.renderHomeShelves(
             Box(
                 modifier =
                     Modifier
+                        .escalonado()
                         .animateItem(
                             fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                             placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),

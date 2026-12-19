@@ -7,6 +7,12 @@
 
 package com.metrolist.shared.ui.navigation
 
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
@@ -72,30 +78,41 @@ class NavigationMotion internal constructor(
         pattern: NavigationPattern = NavigationPattern.Default,
         isPop: Boolean = false,
         origin: TransformOrigin = TransformOrigin.Center,
+        gesture: Boolean = false,
     ): ContentTransform =
-        if (enabled) {
-            val spatial =
-                if (pattern ==
-                    NavigationPattern.Expressive
-                ) {
-                    Motion.scheme.defaultSpatialSpec<Float>()
-                } else {
-                    spatialSpec
-                }
-            val enterScale = if (pattern == NavigationPattern.Expressive && !isPop) 0.8f else 0.96f
-            val exitScale = if (pattern == NavigationPattern.Expressive && isPop) 0.8f else 0.96f
-            val pivot = if (pattern == NavigationPattern.Expressive) origin else TransformOrigin.Center
-            (scaleIn(spatial, initialScale = enterScale, transformOrigin = pivot) + fadeIn(effectsSpec))
-                .togetherWith(scaleOut(spatial, targetScale = exitScale, transformOrigin = pivot) + fadeOut(effectsSpec))
-        } else {
+        if (!enabled) {
             EnterTransition.None togetherWith ExitTransition.None
+        } else if (pattern == NavigationPattern.Expressive) {
+            val spatial = Motion.scheme.defaultSpatialSpec<Float>()
+            val enterScale = if (!isPop) 0.8f else 0.96f
+            val exitScale = if (isPop) 0.8f else 0.96f
+            (scaleIn(spatial, initialScale = enterScale, transformOrigin = origin) + fadeIn(effectsSpec))
+                .togetherWith(scaleOut(spatial, targetScale = exitScale, transformOrigin = origin) + fadeOut(effectsSpec))
+        } else {
+            // G-Flow (Fase 2, parte C): empujar y regresar como en iOS. La pantalla nueva entra
+            // desde la derecha y la de abajo se corre un tercio a la izquierda. Durante el gesto de
+            // atrás todo va lineal para que la pantalla siga al dedo 1:1; al soltar, el avance
+            // restante lo anima PushPop (ver PredictiveNavigationContent).
+            val slide: FiniteAnimationSpec<IntOffset> =
+                if (gesture) tween(GESTURE_SPAN_MS, easing = LinearEasing) else Motion.pushPop(IntOffset(1, 1))
+            val fade: FiniteAnimationSpec<Float> =
+                if (gesture) tween(GESTURE_SPAN_MS, easing = LinearEasing) else Motion.smoothEffect()
+            if (isPop) {
+                (slideInHorizontally(slide) { -it / 3 } + fadeIn(fade, initialAlpha = 0.6f))
+                    .togetherWith(slideOutHorizontally(slide) { it })
+            } else {
+                slideInHorizontally(slide) { it }
+                    .togetherWith(slideOutHorizontally(slide) { -it / 3 } + fadeOut(fade, targetAlpha = 0.6f))
+            }.apply { targetContentZIndex = if (isPop) -1f else 1f }
         }
 
     fun predictiveBackTransition(
         pattern: NavigationPattern = NavigationPattern.Default,
         origin: TransformOrigin = TransformOrigin.Center,
-    ): ContentTransform = transition(pattern, isPop = true, origin = origin)
+    ): ContentTransform = transition(pattern, isPop = true, origin = origin, gesture = true)
 }
+
+private const val GESTURE_SPAN_MS = 300
 
 @Composable
 fun rememberNavigationMotion(): NavigationMotion {

@@ -14,6 +14,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.animation.togetherWith
 import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -270,7 +271,8 @@ fun SearchContent(
         AnimatedContent(
             targetState = contentState,
             modifier = Modifier.fillMaxSize(),
-            transitionSpec = { motion.transition() },
+            // G-Flow: sugerencias ↔ resultados es un cambio en el mismo lugar, no una pantalla nueva.
+            transitionSpec = { fadeIn(Motion.fadeIn()) togetherWith fadeOut(Motion.fadeOut()) },
             label = "Search content transition",
         ) { state ->
             Box(modifier = Modifier.fillMaxSize().blockInput(!transition.acceptsInput(EnterExitState.Visible))) {

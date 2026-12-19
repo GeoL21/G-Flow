@@ -5,6 +5,11 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import androidx.compose.runtime.collectAsState
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.TempoPitchControls
+import com.metrolist.shared.ui.equalizer.MetroEqSheet
+import com.metrolist.shared.ui.playback.LocalPlaybackController
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
@@ -115,6 +120,7 @@ fun ElegantNowPlayingScreen(
 
     var showAudioPipeline by remember { mutableStateOf(false) }
     var showAudioStudio by remember { mutableStateOf(false) }
+    var showMetroEq by remember { mutableStateOf(false) }
 
     val audioPathMode = remember(pipelineInfo, studioState.eq.enabled, studioState.dac.usbDirectPreferred) {
         resolveAudioPathMode(
@@ -692,8 +698,36 @@ fun ElegantNowPlayingScreen(
                 accentColor = accent,
                 onUpdateState = onUpdateStudioState,
                 onDismiss = { showAudioStudio = false },
+                onOpenEqualizer = {
+                    showAudioStudio = false
+                    showMetroEq = true
+                },
             )
         }
+        if (showMetroEq) {
+            GFlowMetroEq(onDismiss = { showMetroEq = false })
+        }
+    }
+}
+
+/** El ecualizador real de la app (el mismo del menú del reproductor), abierto desde Studio. */
+@Composable
+private fun GFlowMetroEq(onDismiss: () -> Unit) {
+    val controller = LocalPlaybackController.current
+    val playbackState by controller.state.collectAsState()
+    MetroEqSheet(
+        onDismiss = onDismiss,
+        varispeed = Settings.shared.varispeed,
+        isAudioProcessingAvailable = playbackState.isAudioProcessingAvailable,
+    ) { onBack ->
+        TempoPitchControls(
+            speed = playbackState.playbackSpeed,
+            pitch = playbackState.playbackPitch,
+            onSpeedChange = controller::setPlaybackSpeed,
+            onPitchChange = if (playbackState.isPitchProcessingAvailable) controller::setPlaybackPitch else null,
+            varispeed = Settings.shared.varispeed,
+            onDone = onBack,
+        )
     }
 }
 
