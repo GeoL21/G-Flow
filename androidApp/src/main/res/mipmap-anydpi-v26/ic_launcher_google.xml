@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- G-Flow, variante "Google": G de cuatro colores con barras sobre blanco -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/gflow_icon_google_background" />
+    <foreground android:drawable="@drawable/gflow_icon_google_foreground" />
+    <monochrome android:drawable="@drawable/gflow_icon_monochrome" />
+</adaptive-icon>

@@ -246,7 +246,7 @@
     <string name="about">Acerca de</string>
     <string name="credits_android_lead">Desarrollador principal de Android</string>
     <string name="credits_desktop_lead">Desarrollador principal de escritorio</string>
-    <string name="credits_creator">Creador de Elegant</string>
+    <string name="credits_creator">Creador de G-Flow</string>
     <string name="credits_android_developer">Desarrollador de Android</string>
     <string name="credits_desktop_developer">Desarrollador de escritorio</string>
     <string name="credits_macos_developer">Desarrollador de macOS</string>
@@ -258,7 +258,7 @@
     <string name="open_github_profile">Abrir perfil de GitHub</string>
     <string name="sponsor_developer">Patrocinar al desarrollador</string>
     <string name="credits_license_name">Licencia</string>
-    <string name="gflow_credit">G-Flow — Software desarrollado por GeoL, basado en Elegant</string>
+    <string name="gflow_credit">G-Flow — Software desarrollado por GeoL, basado en el trabajo de Darwin (Elegant)</string>
     <string name="credits_license_desc">G-Flow se encuentra licenciado bajo la licencia GPL-3.0.</string>
     <string name="devmode_already_active" translatable="true">El modo desarrollador ya está activado</string>
     <string name="discord_enable_rich_presence">Activar Discord Rich Presence</string>
@@ -313,7 +313,7 @@
     <string name="appearance_theme">Tema</string>
     <string name="appearance_style">Estilo</string>
     <string name="appearance_app_icon">Ícono de aplicación</string>
-    <string name="appearance_app_icon_credit">Íconos alternativos por Kayé (@thy_k en Discord)</string>
+    <string name="appearance_app_icon_credit">Variantes del ícono de G-Flow</string>
     <string name="material_you" translatable="false">Material You</string>
     <string name="material_you_description">Utilice la paleta de colores dinámica Material You</string>
     <string name="song_artwork_colors">Colores de la portada</string>
@@ -340,6 +340,7 @@
     <string name="app_font_invalid">No se pudo usar esa fuente. Elige un archivo TTF u OTF válido de menos de 20 MB.</string>
     <string name="app_font_downloads">Descarga rápida de fuentes</string>
     <string name="app_font_checking">Verificando fuente instalada…</string>
+    <string name="app_font_google_sans_flex_description">Predeterminada · incluida en G-Flow</string>
     <string name="app_font_reset">Restablecer fuente</string>
     <string name="app_font_reset_description">Usar la fuente del sistema y eliminar la fuente importada</string>
     <string name="app_font_downloading">Descargando %1$s…</string>
@@ -2169,4 +2170,8 @@
     <string name="edit_playlist_cover">Editar carátula de la playlist</string>
     <string name="edit_playlist_cover_note">Tu cuenta debe estar vinculada a un numero telefónico y verificada en YouTube Music para cambiar la carátula de la playlist</string>
     <string name="edit_playlist_cover_note_wait">Después de seleccionar una imagen espera un momento para que la nueva carátula aparezca en tu playlist</string>
+    <string name="filter_local">Música local</string>
+    <string name="app_icon_gflow_disco">Disco</string>
+    <string name="app_icon_gflow_claro">Claro</string>
+    <string name="app_icon_gflow_google">Colores de Google</string>
 </resources>

@@ -238,7 +238,7 @@ fun ElegantPlayerHost(
     ElegantNowPlayingScreen(
         skin = skin,
         vinylFinish = vinylFinish,
-        seedColor = if (uiState.dominantColor != Color.Unspecified) uiState.dominantColor else Color(0xFFC4A767),
+        seedColor = uiState.dominantColor,
         title = currentSong?.title.orEmpty(),
         artist = artistLine,
         artworkUrl = currentSong?.thumbnail,

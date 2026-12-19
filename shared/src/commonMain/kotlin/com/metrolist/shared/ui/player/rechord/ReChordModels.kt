@@ -57,6 +57,13 @@ enum class VinylDiscFinish(
     val grooveTint: Color,
     val highlightColor: Color,
 ) {
+    /** G-Flow: el disco toma el color de la portada que suena (predeterminado). */
+    ARTWORK(
+        displayName = "Color de la portada",
+        baseColor = Color(0xFF17171A),
+        grooveTint = Color(0xFF0A0A0C),
+        highlightColor = Color(0xFF8C8C96),
+    ),
     GOLD(
         displayName = "Oro Metálico",
         baseColor = Color(0xFFB59A48),
@@ -89,6 +96,29 @@ enum class VinylDiscFinish(
     ),
 }
 
+/** Colores con los que se dibuja el disco. */
+@Immutable
+data class VinylDiscColors(
+    val baseColor: Color,
+    val grooveTint: Color,
+    val highlightColor: Color,
+)
+
+/**
+ * Colores del disco: los acabados fijos usan los suyos; [VinylDiscFinish.ARTWORK] los saca de
+ * [artworkColor] (el color dominante de la portada) y, si la portada no da color, queda negro.
+ */
+fun VinylDiscFinish.colorsFor(artworkColor: Color): VinylDiscColors {
+    if (this == VinylDiscFinish.ARTWORK && artworkColor != Color.Unspecified && artworkColor.alpha >= 0.1f) {
+        return VinylDiscColors(
+            baseColor = lerp(artworkColor, Color.Black, 0.25f),
+            grooveTint = lerp(artworkColor, Color.Black, 0.70f),
+            highlightColor = lerp(artworkColor, Color.White, 0.65f),
+        )
+    }
+    return VinylDiscColors(baseColor, grooveTint, highlightColor)
+}
+
 /**
  * Dynamic palette derived from album artwork to tint the entire ReChord chrome.
  */
@@ -104,29 +134,34 @@ data class ReChordPalette(
     val posterTintOverlay: Color,
 ) {
     companion object {
-        fun fromSeed(seedColor: Color): ReChordPalette {
-            val obsidianBase = Color(0xFF090A0D)
-            val champagneGold = Color(0xFFE8C882)
+        /**
+         * G-Flow: el tinte sale de la portada y, sin portada, de [fallbackColor] (el color principal de
+         * la paleta de la app). Ya no se ancla al dorado de Elegant.
+         */
+        fun fromSeed(
+            seedColor: Color,
+            fallbackColor: Color,
+        ): ReChordPalette {
+            val obsidianBase = Color(0xFF0B0B0E)
             val safeSeed =
                 if (seedColor == Color.Unspecified || seedColor.alpha < 0.1f) {
-                    champagneGold
+                    fallbackColor
                 } else {
                     seedColor
                 }
-            // Rich per-song cover tint anchored firmly to Elegant's Obsidian & Gold identity
             val deepBg = lerp(obsidianBase, safeSeed, 0.44f)
             val bottomBg = lerp(obsidianBase, safeSeed, 0.18f)
             val buttonFill = lerp(Color(0xFF1A1B20), safeSeed, 0.28f).copy(alpha = 0.86f)
-            val accent = lerp(safeSeed, champagneGold, 0.52f)
-            val accentSoft = lerp(safeSeed, Color(0xFFF3E2B8), 0.38f)
+            val accent = lerp(safeSeed, Color.White, 0.30f)
+            val accentSoft = lerp(safeSeed, Color.White, 0.55f)
             return ReChordPalette(
                 backgroundTop = deepBg,
                 backgroundBottom = bottomBg,
                 surfaceButton = buttonFill,
                 accent = accent,
                 accentSoft = accentSoft,
-                onBackground = Color(0xFFF7F2E8),
-                onBackgroundMuted = Color(0xFFF7F2E8).copy(alpha = 0.64f),
+                onBackground = Color(0xFFF5F5F7),
+                onBackgroundMuted = Color(0xFFF5F5F7).copy(alpha = 0.64f),
                 posterTintOverlay = lerp(Color(0xFF121216), safeSeed, 0.42f),
             )
         }

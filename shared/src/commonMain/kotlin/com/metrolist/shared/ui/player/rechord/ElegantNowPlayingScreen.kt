@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -97,7 +98,8 @@ fun ElegantNowPlayingScreen(
     onQueueClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = remember(seedColor) { ReChordPalette.fromSeed(seedColor) }
+    val fallbackColor = MaterialTheme.colorScheme.primary
+    val palette = remember(seedColor, fallbackColor) { ReChordPalette.fromSeed(seedColor, fallbackColor) }
     val bgTop by animateColorAsState(palette.backgroundTop, tween(650), label = "bgTop")
     val bgBottom by animateColorAsState(palette.backgroundBottom, tween(650), label = "bgBottom")
     val accent by animateColorAsState(palette.accent, tween(550), label = "accent")
@@ -160,6 +162,7 @@ fun ElegantNowPlayingScreen(
                             isPlaying = isPlaying,
                             isPictureDisc = skin == MetroChordPlayerSkin.PICTURE_DISC,
                             finish = vinylFinish,
+                            artworkColor = seedColor,
                             studioConfig = studioState.vinyl,
                             currentProgress = progress,
                             onScrub = onSeek,
@@ -343,6 +346,7 @@ fun ElegantNowPlayingScreen(
                                         isPlaying = isPlaying,
                                         isPictureDisc = activeSkin == MetroChordPlayerSkin.PICTURE_DISC,
                                         finish = vinylFinish,
+                                        artworkColor = seedColor,
                                         studioConfig = studioState.vinyl,
                                         currentProgress = progress,
                                         onScrub = onSeek,

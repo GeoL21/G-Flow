@@ -141,7 +141,7 @@ fun ElegantSkinPickerDialog(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(finish.baseColor)
+                                .background(if (finish == VinylDiscFinish.ARTWORK) accentColor else finish.baseColor)
                                 .border(
                                     width = if (active) 2.5.dp else 1.dp,
                                     color = if (active) Color.White else Color.White.copy(alpha = 0.2f),

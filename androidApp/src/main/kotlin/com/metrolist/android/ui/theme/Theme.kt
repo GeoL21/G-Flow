@@ -12,6 +12,8 @@
 
 package com.metrolist.android.ui.theme
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import android.app.UiModeManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -33,6 +35,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -74,7 +77,19 @@ fun MetrolistTheme(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val brandScheme = remember(brandTheme, darkTheme, pureBlack) { resolveBrandColorScheme(brandTheme, darkTheme, pureBlack) }
+    LaunchedEffect(Unit) {
+        // Migración única de G-Flow: quitar la paleta fija dorada y los colores de portada en toda la app.
+        if (!Settings.shared.gflowPaletteMigrated) {
+            Settings.shared.brandThemePersistent = false
+            Settings.shared.dynamicTheme = false
+            Settings.shared.gflowPaletteMigrated = true
+        }
+    }
+    val brandThemePersistent = Settings.shared.brandThemePersistent
+    val brandScheme =
+        remember(brandTheme, darkTheme, pureBlack, brandThemePersistent) {
+            resolveBrandColorScheme(brandTheme, darkTheme, pureBlack, brandThemePersistent)
+        }
     val effectiveDarkTheme = brandThemeIsDark(brandTheme, darkTheme)
     val lightStatusBars = SystemBarAppearance.playerLightStatusBars ?: (!effectiveDarkTheme && SystemBarAppearance.imageOwners == 0)
     SideEffect {
@@ -134,10 +149,11 @@ fun MetrolistTheme(
             baseColorScheme
         } else {
             remember(baseColorScheme, pureBlack, effectiveDarkTheme) {
+                val vivid = baseColorScheme.withPixelUiChroma()
                 if (effectiveDarkTheme && pureBlack) {
-                    baseColorScheme.pureBlack()
+                    vivid.pureBlack()
                 } else {
-                    baseColorScheme
+                    vivid
                 }
             }
         }
@@ -156,7 +172,12 @@ fun MetrolistTheme(
         shapes = MetrolistShapes,
         motionScheme = motionScheme,
     ) {
-        CompositionLocalProvider(LocalIsTv provides isTv) {
+        // Con Google Sans Flex todo el texto un poco más grande (valores de PixelCaps).
+        val density = LocalDensity.current
+        val textScale = if (isGoogleSansFlexActive()) GoogleSansFlex.ESCALA_TEXTO else 1f
+        val scaledDensity =
+            remember(density, textScale) { Density(density.density, density.fontScale * textScale) }
+        CompositionLocalProvider(LocalIsTv provides isTv, LocalDensity provides scaledDensity) {
             MetrolistHapticsProvider {
                 FocusOutlineProvider(enabled = isTv, content = content)
             }

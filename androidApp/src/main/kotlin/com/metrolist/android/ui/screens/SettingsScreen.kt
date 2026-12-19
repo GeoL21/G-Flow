@@ -7,6 +7,9 @@
 
 package com.metrolist.android.ui.screens
 
+import com.metrolist.shared.generated.resources.app_font_google_sans_flex_description
+import com.metrolist.shared.generated.resources.app_font_google_sans_flex
+import com.metrolist.android.ui.theme.GoogleSansFlex
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -72,8 +75,8 @@ import com.metrolist.android.ui.screens.settings.UpdatesScreen
 import com.metrolist.android.update.AppUpdateManager
 import com.metrolist.android.update.AppUpdateState
 import com.metrolist.android.utils.AppFontManager
-import com.metrolist.android.utils.AppIcon
 import com.metrolist.android.utils.IconUtils
+import com.metrolist.android.utils.AppIcon
 import com.metrolist.android.utils.QuickFontManager
 import com.metrolist.android.utils.SentryManager
 import com.metrolist.android.viewmodels.HomeViewModel
@@ -224,6 +227,20 @@ fun SettingsScreen(
         }
     val fontPrimaryActions =
         listOf(
+            SettingsHostAction(
+                id = "googleSansFlex",
+                title = stringResource(Res.string.app_font_google_sans_flex),
+                description =
+                    if (activeFontId() == GoogleSansFlex.ID) {
+                        stringResource(Res.string.app_font_active)
+                    } else {
+                        stringResource(Res.string.app_font_google_sans_flex_description)
+                    },
+                onClick = {
+                    SharedPreferences.shared.appFont = FontOption.SYSTEM
+                    SharedPreferences.shared.androidActiveFontId = GoogleSansFlex.ID
+                },
+            ),
             SettingsHostAction(
                 id = "resetFont",
                 title = stringResource(Res.string.app_font_reset),
@@ -615,7 +632,7 @@ private fun activeFontId(): String =
         when {
             SharedPreferences.shared.appFont == FontOption.GOOGLE_SANS -> QuickFontManager.GOOGLE_SANS_ID
             SharedPreferences.shared.androidCustomFontFile.isNotBlank() -> QuickFontManager.CUSTOM_ID
-            else -> QuickFontManager.SYSTEM_ID
+            else -> GoogleSansFlex.ID
         }
     }
 

@@ -18,20 +18,14 @@ import android.content.pm.PackageManager
 import androidx.annotation.DrawableRes
 import com.metrolist.android.R
 import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.app_icon_arctic_haze
-import com.metrolist.shared.generated.resources.app_icon_gradient
-import com.metrolist.shared.generated.resources.app_icon_lavender_leap
-import com.metrolist.shared.generated.resources.app_icon_metromallow
-import com.metrolist.shared.generated.resources.app_icon_original
-import com.metrolist.shared.generated.resources.app_icon_pride_special
-import com.metrolist.shared.generated.resources.app_icon_static
-import com.metrolist.shared.generated.resources.app_icon_zenith_black
-import com.metrolist.shared.generated.resources.app_icon_zenith_white
+import com.metrolist.shared.generated.resources.app_icon_gflow_claro
+import com.metrolist.shared.generated.resources.app_icon_gflow_disco
+import com.metrolist.shared.generated.resources.app_icon_gflow_google
 import com.metrolist.shared.settings.Settings
 import org.jetbrains.compose.resources.StringResource
 
 private const val MANIFEST_PACKAGE = "com.metrolist.android"
-private val LEGACY_ALIAS_NAMES = listOf("MainActivityDefault", "MainActivityDynamic", "MainActivityDynamicBg")
+private val LEGACY_ALIAS_NAMES = emptyList<String>()
 
 enum class AppIcon(
     val aliasName: String,
@@ -40,57 +34,25 @@ enum class AppIcon(
     @DrawableRes val previewBackgroundRes: Int? = null,
     val enabledByDefault: Boolean = false,
 ) {
+    // G-Flow: el ícono de GeoL (disco con la G) es el predeterminado; los demás son variantes.
     ORIGINAL(
         aliasName = "MainActivityOriginal",
-        labelRes = Res.string.app_icon_original,
-        previewRes = R.drawable.ic_launcher_foreground,
-        previewBackgroundRes = R.drawable.app_icon_original_background,
+        labelRes = Res.string.app_icon_gflow_disco,
+        previewRes = R.drawable.gflow_icon_foreground,
+        previewBackgroundRes = R.drawable.gflow_icon_background,
         enabledByDefault = true,
     ),
-    ARCTIC_HAZE(
-        aliasName = "MainActivityArcticHaze",
-        labelRes = Res.string.app_icon_arctic_haze,
-        previewRes = R.drawable.app_icon_arctic_haze_foreground,
-        previewBackgroundRes = R.drawable.app_icon_arctic_haze_background,
+    CLARO(
+        aliasName = "MainActivityClaro",
+        labelRes = Res.string.app_icon_gflow_claro,
+        previewRes = R.drawable.gflow_icon_claro_foreground,
+        previewBackgroundRes = R.drawable.gflow_icon_claro_background,
     ),
-    LAVENDER_LEAP(
-        aliasName = "MainActivityLavenderLeap",
-        labelRes = Res.string.app_icon_lavender_leap,
-        previewRes = R.drawable.app_icon_lavender_leap_foreground,
-        previewBackgroundRes = R.drawable.app_icon_lavender_leap_background,
-    ),
-    METROMALLOW(
-        aliasName = "MainActivityMetromallow",
-        labelRes = Res.string.app_icon_metromallow,
-        previewRes = R.drawable.app_icon_metromallow_foreground,
-        previewBackgroundRes = R.drawable.app_icon_metromallow_background,
-    ),
-    PRIDE_SPECIAL(
-        aliasName = "MainActivityPrideSpecial",
-        labelRes = Res.string.app_icon_pride_special,
-        previewRes = R.drawable.app_icon_pride_special_foreground,
-        previewBackgroundRes = R.drawable.app_icon_pride_special_background,
-    ),
-    STATIC(
-        aliasName = "MainActivityKayeStatic",
-        labelRes = Res.string.app_icon_static,
-        previewRes = R.drawable.app_icon_static_foreground,
-        previewBackgroundRes = R.drawable.app_icon_static_background,
-    ),
-    ZENITH_BLACK(
-        aliasName = "MainActivityZenithBlack",
-        labelRes = Res.string.app_icon_zenith_black,
-        previewRes = R.drawable.app_icon_zenith_black_full,
-    ),
-    ZENITH_WHITE(
-        aliasName = "MainActivityZenithWhite",
-        labelRes = Res.string.app_icon_zenith_white,
-        previewRes = R.drawable.app_icon_zenith_white_full,
-    ),
-    GRADIENT(
-        aliasName = "MainActivityGradient",
-        labelRes = Res.string.app_icon_gradient,
-        previewRes = R.drawable.app_icon_gradient_full,
+    GOOGLE(
+        aliasName = "MainActivityGoogle",
+        labelRes = Res.string.app_icon_gflow_google,
+        previewRes = R.drawable.gflow_icon_google_foreground,
+        previewBackgroundRes = R.drawable.gflow_icon_google_background,
     ),
     ;
 

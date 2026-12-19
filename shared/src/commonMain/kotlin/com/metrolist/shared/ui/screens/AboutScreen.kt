@@ -88,7 +88,6 @@ import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.build_type_debug
 import com.metrolist.shared.generated.resources.build_type_release
-import com.metrolist.shared.generated.resources.darwin_entertainment_logo
 import com.metrolist.shared.generated.resources.devmode_already_active
 import com.metrolist.shared.generated.resources.devtools_enabled
 import com.metrolist.shared.generated.resources.play
@@ -209,22 +208,6 @@ fun AboutScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = Color.White,
-                shadowElevation = 2.dp,
-            ) {
-                Image(
-                    painter = painterResource(Res.drawable.darwin_entertainment_logo),
-                    contentDescription = "Darwin Entertainment",
-                    contentScale = ContentScale.Fit,
-                    modifier =
-                        Modifier
-                            .padding(12.dp)
-                            .size(96.dp),
-                )
-            }
-
             AppHeaderCard(
                 logo = logo,
                 appName = appName,

@@ -155,6 +155,7 @@ import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.cast.CastState
 import com.metrolist.shared.constants.QueuePeekHeight
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.device_connect_this_device_label
 import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.album_art
 import com.metrolist.shared.generated.resources.cast
@@ -591,7 +592,7 @@ fun PlayerScreen(
     var showLyricsMenu by remember { mutableStateOf(false) }
     var showLyricsOffsetEditor by rememberSaveable(currentSong?.id) { mutableStateOf(false) }
     var activeElegantSkin by rememberSaveable { mutableStateOf(MetroChordPlayerSkin.VINYL) }
-    var activeVinylFinish by rememberSaveable { mutableStateOf(VinylDiscFinish.GOLD) }
+    var activeVinylFinish by rememberSaveable { mutableStateOf(VinylDiscFinish.ARTWORK) }
     var showElegantSkinPicker by remember { mutableStateOf(false) }
     val hapticManager = rememberMetrolistHaptics()
     var seekFeedback by remember { mutableStateOf<SeekFeedback?>(null) }
@@ -2528,7 +2529,7 @@ fun PlayerScreen(
                             isLiked = isLiked,
                             volume = volume,
                             playerSession = playerConnection,
-                            outputDeviceName = castState.device?.name?.takeIf { it.isNotBlank() } ?: "This phone",
+                            outputDeviceName = castState.device?.name?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.device_connect_this_device_label),
                             onSwitchSkin = { activeElegantSkin = activeElegantSkin.nextReChord() },
                             onMoreClick = { showPlayerMenu = true },
                             onLyricsClick = { viewModel.setLyricsVisible(true) },

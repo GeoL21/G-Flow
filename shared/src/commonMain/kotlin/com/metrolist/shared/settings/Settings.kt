@@ -321,10 +321,15 @@ class Settings(
 
     var materialYouEnabled by preference(true)
     var uiEnhancements by preference(true)
-    var dynamicTheme by preference(true)
+    // G-Flow: la app toma el color del fondo de pantalla (no el de la portada) de forma predeterminada.
+    var dynamicTheme by preference(false)
     var themeMode by preference(ThemeMode.AUTO)
     var brandTheme by preference(BrandTheme.METRO)
-    var brandThemePersistent by preference(true)
+    // G-Flow: sin la paleta fija "Negro y dorado"; Material You manda.
+    var brandThemePersistent by preference(false)
+
+    /** Migración única de G-Flow: deja la paleta del fondo de pantalla en instalaciones existentes. */
+    var gflowPaletteMigrated by preference(false)
     var autoPureBlack by preference(AutoPureBlackKey, false)
     var selectedThemeColor by preference(0L)
     var themePaletteStyle by preference(ThemePaletteStyle.TONAL_SPOT)
@@ -633,7 +638,7 @@ class Settings(
     var discordButton1Url by preference("{song.url}")
     var discordButton2Enabled by preference(true)
     var discordButton2Text by preference("Visit Metrolist")
-    var discordButton2Url by preference("https://github.com/darwinsin822/Elegant")
+    var discordButton2Url by preference("https://github.com/GeoL21/G-Flow")
     var discordUsername by preference("")
     var discordName by preference("")
     var discordAvatar by preference("")

@@ -9,7 +9,7 @@
     <color name="startup_background">#FF090A0D</color>
     <color name="teal_200">#FFE8C882</color>
     <color name="teal_700">#FF090A0D</color>
-    <color name="ic_launcher_background">#FF090A0D</color>
+    <color name="ic_launcher_background">#FFFFFFFF</color>
     <color name="ic_launcher_glyph">#FFE8C882</color>
 
     <color name="widget_text_primary">@color/widget_on_surface</color>

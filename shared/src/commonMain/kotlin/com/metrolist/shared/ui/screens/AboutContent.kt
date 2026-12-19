@@ -146,10 +146,10 @@ data class AboutContributor(
 object AboutContributors {
     val lead: AboutContributor =
         AboutContributor(
-            name = "Darwin",
+            name = "GeoL",
             role = AboutContributorRole.CREATOR,
-            githubHandle = "darwinsin822",
-            websiteUrl = "https://github.com/darwinsin822/Elegant",
+            githubHandle = "GeoL21",
+            websiteUrl = "https://github.com/GeoL21/G-Flow",
             avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
         )
 
@@ -174,11 +174,11 @@ data class AboutCommunityLink(
 
 val aboutCommunityLinks: List<AboutCommunityLink> =
     listOf(
-        AboutCommunityLink(AboutCommunityLinkKind.REPOSITORY, "https://github.com/darwinsin822/Elegant"),
+        AboutCommunityLink(AboutCommunityLinkKind.REPOSITORY, "https://github.com/GeoL21/G-Flow"),
     )
 
 val aboutLicenseLink: AboutCommunityLink =
-    AboutCommunityLink(AboutCommunityLinkKind.LICENSE, "https://github.com/darwinsin822/Elegant/blob/main/LICENSE")
+    AboutCommunityLink(AboutCommunityLinkKind.LICENSE, "https://github.com/GeoL21/G-Flow/blob/main/LICENSE")
 
 data class AboutScreenText(
     val title: String,

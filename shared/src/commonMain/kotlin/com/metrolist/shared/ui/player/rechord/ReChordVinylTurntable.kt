@@ -80,10 +80,12 @@ fun ReChordVinylTurntable(
     isPictureDisc: Boolean,
     finish: VinylDiscFinish,
     modifier: Modifier = Modifier,
+    artworkColor: Color = Color.Unspecified,
     studioConfig: VinylStudioConfig = VinylStudioConfig(),
     currentProgress: Float = 0f,
     onScrub: ((Float) -> Unit)? = null,
 ) {
+    val discColors = remember(finish, artworkColor) { finish.colorsFor(artworkColor) }
     // Accumulates smooth rotation controlled by Vinyl Studio RPM (33⅓ / 45 / 78)
     var rotationDegrees by remember { mutableFloatStateOf(0f) }
 
@@ -253,11 +255,11 @@ fun ReChordVinylTurntable(
                         .fillMaxSize()
                         .graphicsLayer { rotationZ = rotationDegrees },
                 ) {
-                    drawClassicVinylSurface(finish)
+                    drawClassicVinylSurface(discColors)
                 }
                 // Stationary anisotropic specular light sweep across the grooves
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawSpecularSheen(highlightColor = finish.highlightColor.copy(alpha = 0.42f))
+                    drawSpecularSheen(highlightColor = discColors.highlightColor.copy(alpha = 0.42f))
                 }
                 // Rotating center artwork label
                 Box(
@@ -295,7 +297,7 @@ fun ReChordVinylTurntable(
     }
 }
 
-private fun DrawScope.drawClassicVinylSurface(finish: VinylDiscFinish) {
+private fun DrawScope.drawClassicVinylSurface(finish: VinylDiscColors) {
     val radius = size.minDimension / 2f
     // Outer metallic rim + vinyl base
     drawCircle(

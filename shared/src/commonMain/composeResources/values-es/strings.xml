@@ -248,7 +248,7 @@
     <string name="about">Acerca de</string>
     <string name="credits_android_lead">Desarrollador principal de Android</string>
     <string name="credits_desktop_lead">Desarrollador principal de escritorio</string>
-    <string name="credits_creator">Creador de Elegant</string>
+    <string name="credits_creator">Creador de G-Flow</string>
     <string name="credits_android_developer">Desarrollador de Android</string>
     <string name="credits_desktop_developer">Desarrollador de escritorio</string>
     <string name="credits_macos_developer">Desarrollador de macOS</string>
@@ -260,7 +260,7 @@
     <string name="open_github_profile">Abrir perfil de GitHub</string>
     <string name="sponsor_developer">Patrocinar al desarrollador</string>
     <string name="credits_license_name">Licencia</string>
-    <string name="gflow_credit">G-Flow — Software desarrollado por GeoL, basado en Elegant</string>
+    <string name="gflow_credit">G-Flow — Software desarrollado por GeoL, basado en el trabajo de Darwin (Elegant)</string>
     <string name="credits_license_desc">G-Flow se distribuye bajo la licencia GPL-3.0</string>
     <string name="devmode_already_active" translatable="true">Modo desarrollador ya activo</string>
     <string name="discord_enable_rich_presence">Discord Rich Presence</string>
@@ -325,7 +325,7 @@
     <string name="brand_theme_artwork_colors_description">La paleta de marca permanece fija. Si está activado, los colores de la portada tiñen los degradados del reproductor y las letras; si no, se usa el degradado de marca.</string>
     <string name="appearance_style">Estilo</string>
     <string name="appearance_app_icon">Icono de la aplicación</string>
-    <string name="appearance_app_icon_credit">Iconos alternativos por Kayé (@thy_k on Discord)</string>
+    <string name="appearance_app_icon_credit">Variantes del ícono de G-Flow</string>
     <string name="material_you" translatable="false">Material You</string>
     <string name="material_you_description">Usar una paleta de colores generada con Material You</string>
     <string name="song_artwork_colors">Colores de las portadas de las canciones</string>
@@ -352,6 +352,7 @@
     <string name="app_font_invalid">No se pudo usar esa fuente. Elige un archivo TTF o OTF válido que pese menos de 20 MB.</string>
     <string name="app_font_downloads">Descarga rápida de fuentes</string>
     <string name="app_font_checking">Comprobando fuentes instaladas…</string>
+    <string name="app_font_google_sans_flex_description">Predeterminada · incluida en G-Flow</string>
     <string name="app_font_reset">Restablecer fuente</string>
     <string name="app_font_reset_description">Utiliza la fuente del sistema y elimina la fuente importada</string>
     <string name="app_font_downloading">Descargando %1$s…</string>
@@ -360,7 +361,7 @@
     <string name="app_font_download_and_use">Toca para descargar y usar</string>
     <string name="app_font_download_error">No se ha podido descargar %1$s. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="app_font_import_custom">Importar un archivo TTF u OTF</string>
-    <string name="appearance_mini_player">minirreproductor</string>
+    <string name="appearance_mini_player">Minirreproductor</string>
     <string name="appearance_mini_player_type">Tipo de minirreproductor</string>
     <string name="appearance_player">Reproductor</string>
     <string name="appearance_player_style">Estilo del reproductor</string>
@@ -2637,4 +2638,8 @@
     <string name="desktop_tray_toggle_on_click_desc_mac">Al hacer clic con el botón derecho del ratón en el ícono de la bandeja, se abrirá o se cerrará la ventana de G-Flow</string>
     <string name="desktop_omarchy_unsupported">G-Flow no funciona en Omarchy. Usa otra distribución de Linux, Windows 10 o una versión posterior, o macOS.</string>
     <string name="learn_more">Más información</string>
+    <string name="filter_local">Música local</string>
+    <string name="app_icon_gflow_disco">Disco</string>
+    <string name="app_icon_gflow_claro">Claro</string>
+    <string name="app_icon_gflow_google">Colores de Google</string>
 </resources>
