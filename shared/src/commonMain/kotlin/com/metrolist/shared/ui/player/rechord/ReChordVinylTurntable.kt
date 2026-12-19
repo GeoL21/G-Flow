@@ -7,6 +7,12 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import com.metrolist.shared.ui.motion.Motion
+import kotlin.math.pow
+import kotlin.math.abs
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -73,6 +79,13 @@ import kotlin.math.sin
  * gracefully off the left edge just like a classic hi-fi turntable) plus the
  * articulated brushed-silver metallic tonearm anchored top-right.
  */
+private const val VINYL_SPRING_K = 157.91f // Smooth: (2π / 0.5 s)²
+private const val VINYL_SPRING_C = 25.13f // 2·√K: amortiguación crítica
+private const val VINYL_MAX_FLING = 1800f // grados/s
+
+private fun angleAround(point: Offset, center: Offset): Float =
+    Math.toDegrees(atan2((point.y - center.y).toDouble(), (point.x - center.x).toDouble())).toFloat()
+
 @Composable
 fun ReChordVinylTurntable(
     artworkUrl: Any?,
@@ -86,26 +99,54 @@ fun ReChordVinylTurntable(
     onScrub: ((Float) -> Unit)? = null,
 ) {
     val discColors = remember(finish, artworkColor) { finish.colorsFor(artworkColor) }
-    // Accumulates smooth rotation controlled by Vinyl Studio RPM (33⅓ / 45 / 78)
+    // G-Flow (Fase 2): el disco tiene velocidad propia (grados/s). Al reproducir acelera con un
+    // resorte Smooth hasta las RPM de Vinyl Studio; al pausar frena con inercia (0.998 por ms);
+    // al soltar un scratch conserva la velocidad del dedo y vuelve sola a su giro.
     var rotationDegrees by remember { mutableFloatStateOf(0f) }
+    val targetSpeed = if (isPlaying) studioConfig.rpm.degreesPerSecond else 0f
+    val latestTargetSpeed by rememberUpdatedState(targetSpeed)
+    var spinSpeed by remember { mutableFloatStateOf(targetSpeed) }
+    var spinAccel by remember { mutableFloatStateOf(0f) }
+    var scratching by remember { mutableStateOf(false) }
 
-    LaunchedEffect(isPlaying, studioConfig.rpm) {
-        if (!isPlaying) return@LaunchedEffect
-        var lastNanos = 0L
+    LaunchedEffect(Unit) {
         while (true) {
-            withFrameNanos { now ->
-                if (lastNanos != 0L) {
-                    val dtSec = (now - lastNanos) / 1_000_000_000f
-                    rotationDegrees = (rotationDegrees + dtSec * studioConfig.rpm.degreesPerSecond) % 360f
+            // Sin giro ni gesto no se piden cuadros: la pantalla puede bajar de Hz en reposo.
+            snapshotFlow { scratching || spinSpeed != 0f || latestTargetSpeed != 0f }.first { it }
+            var lastNanos = 0L
+            while (scratching || spinSpeed != 0f || latestTargetSpeed != 0f) {
+                withFrameNanos { now ->
+                    if (lastNanos != 0L && !scratching) {
+                        val dt = ((now - lastNanos) / 1_000_000_000f).coerceAtMost(0.05f)
+                        val target = latestTargetSpeed
+                        if (Motion.reduced) {
+                            spinSpeed = target
+                            spinAccel = 0f
+                        } else if (target != 0f) {
+                            // Resorte Smooth (crítico, respuesta 0.5 s) hacia la velocidad de giro.
+                            spinAccel += (VINYL_SPRING_K * (target - spinSpeed) - VINYL_SPRING_C * spinAccel) * dt
+                            spinSpeed += spinAccel * dt
+                            if (abs(target - spinSpeed) < 0.5f && abs(spinAccel) < 0.5f) {
+                                spinSpeed = target
+                                spinAccel = 0f
+                            }
+                        } else {
+                            // Inercia: v · 0.998^(ms)
+                            spinAccel = 0f
+                            spinSpeed *= Motion.DECELERATION_RATE.pow(dt * 1000f)
+                            if (abs(spinSpeed) < 2f) spinSpeed = 0f
+                        }
+                        rotationDegrees = (rotationDegrees + spinSpeed * dt) % 360f
+                    }
+                    lastNanos = now
                 }
-                lastNanos = now
             }
         }
     }
 
     val discScale by animateFloatAsState(
         targetValue = if (isPlaying) 1f else 0.985f,
-        animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+        animationSpec = Motion.smooth(Motion.THRESHOLD_SCALE_ALPHA),
         label = "discScale",
     )
 
@@ -113,6 +154,8 @@ fun ReChordVinylTurntable(
 
     val latestProgress by rememberUpdatedState(currentProgress)
     val latestOnScrub by rememberUpdatedState(onScrub)
+    // Centro del disco para el gesto; se guarda sin estado para no recomponer al medir.
+    val discCenterRef = remember { arrayOf(Offset.Zero) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -121,13 +164,45 @@ fun ReChordVinylTurntable(
                 if (onScrub != null) {
                     Modifier.pointerInput(Unit) {
                         var dragProgress = latestProgress
+                        var lastAngle = 0f
+                        var lastTime = 0L
+                        var velocity = 0f
                         detectHorizontalDragGestures(
-                            onDragStart = { dragProgress = latestProgress },
-                            onHorizontalDrag = { _, dragAmount ->
+                            onDragStart = { offset ->
+                                dragProgress = latestProgress
+                                scratching = true
+                                spinAccel = 0f
+                                lastAngle = angleAround(offset, discCenterRef[0])
+                                lastTime = 0L
+                                velocity = 0f
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                // La búsqueda en la canción sigue igual que en Elegant.
                                 val delta = dragAmount / size.width.coerceAtLeast(1) * 0.45f
                                 dragProgress = (dragProgress + delta).coerceIn(0f, 1f)
-                                rotationDegrees = (rotationDegrees + dragAmount * 0.35f) % 360f
                                 latestOnScrub?.invoke(dragProgress)
+                                // El disco sigue al dedo 1:1 por ángulo alrededor de su centro.
+                                val angle = angleAround(change.position, discCenterRef[0])
+                                var step = angle - lastAngle
+                                if (step > 180f) step -= 360f
+                                if (step < -180f) step += 360f
+                                lastAngle = angle
+                                rotationDegrees = (rotationDegrees + step) % 360f
+                                val t = change.uptimeMillis
+                                if (lastTime != 0L && t > lastTime) {
+                                    val instant = step / ((t - lastTime) / 1000f)
+                                    velocity = velocity * 0.6f + instant * 0.4f
+                                }
+                                lastTime = t
+                            },
+                            onDragEnd = {
+                                spinSpeed = velocity.coerceIn(-VINYL_MAX_FLING, VINYL_MAX_FLING)
+                                spinAccel = 0f
+                                scratching = false
+                            },
+                            onDragCancel = {
+                                scratching = false
                             },
                         )
                     }
@@ -144,6 +219,7 @@ fun ReChordVinylTurntable(
         val discRadiusPx = discDiameterPx / 2f
         val discCenterX = discRadiusPx * 0.44f
         val discCenterY = heightPx * 0.49f
+        discCenterRef[0] = Offset(discCenterX, discCenterY)
 
         // Compute exact tonearm geometry so the stylus lands right on the playable vinyl grooves
         val pivotX = widthPx * 0.885f
@@ -157,10 +233,7 @@ fun ReChordVinylTurntable(
 
         val tonearmAngle by animateFloatAsState(
             targetValue = if (isPlaying) playingAngle else -8f,
-            animationSpec = spring(
-                dampingRatio = 0.72f,
-                stiffness = Spring.StiffnessVeryLow,
-            ),
+            animationSpec = Motion.smooth(),
             label = "tonearmAngle",
         )
 

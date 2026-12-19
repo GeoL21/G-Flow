@@ -5,6 +5,12 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.LocalIndication
 import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -36,6 +42,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
+import com.metrolist.shared.ui.components.sliders.OndaSeekBar
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -238,6 +245,7 @@ fun ElegantNowPlayingScreen(
                         accent = accent,
                         mutedColor = palette.onBackgroundMuted,
                         onSeek = onSeek,
+                        isPlaying = isPlaying,
                     )
 
                     // Landscape Transport Row
@@ -543,6 +551,7 @@ fun ElegantNowPlayingScreen(
                     accent = accent,
                     mutedColor = palette.onBackgroundMuted,
                     onSeek = onSeek,
+                    isPlaying = isPlaying,
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
 
@@ -764,21 +773,17 @@ private fun TrackContinuitySeekbar(
     mutedColor: Color,
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    isPlaying: Boolean = false,
 ) {
     val clamped = progress.coerceIn(0f, 1f)
     Column(modifier = modifier.fillMaxWidth()) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            Slider(
-                value = clamped,
-                onValueChange = onSeek,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp),
-                colors = SliderDefaults.colors(
-                    thumbColor = accent,
-                    activeTrackColor = accent,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.16f),
-                ),
+            OndaSeekBar(
+                progress = clamped,
+                isPlaying = isPlaying,
+                color = accent,
+                trackColor = Color.White.copy(alpha = 0.16f),
+                onSeek = onSeek,
             )
             // Subtle A-B loop bracket indicators along the continuity bar
             if (abLoop.pointA != null) {
@@ -845,9 +850,20 @@ private fun FloatingControlButton(
     outlined: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) Motion.BUTTON_PRESSED_SCALE else 1f,
+        animationSpec = Motion.button(Motion.THRESHOLD_SCALE_ALPHA),
+        label = "botonEscala",
+    )
     Box(
         modifier = Modifier
             .size(50.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(CircleShape)
             .background(containerColor)
             .then(
@@ -861,15 +877,25 @@ private fun FloatingControlButton(
                     Modifier
                 },
             )
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = iconTint,
-            modifier = Modifier.size(23.dp),
-        )
+        // Cambio de ícono (play ↔ pausa) con Micro: el nuevo crece desde 0.6 mientras el viejo se funde.
+        AnimatedContent(
+            targetState = icon,
+            transitionSpec = {
+                (fadeIn(Motion.fadeIn()) + scaleIn(Motion.micro(), initialScale = 0.6f)) togetherWith
+                    (fadeOut(Motion.fadeIn()) + scaleOut(Motion.micro(), targetScale = 0.6f))
+            },
+            label = "iconoBoton",
+        ) { current ->
+            Icon(
+                imageVector = current,
+                contentDescription = contentDescription,
+                tint = iconTint,
+                modifier = Modifier.size(23.dp),
+            )
+        }
     }
 }
 
