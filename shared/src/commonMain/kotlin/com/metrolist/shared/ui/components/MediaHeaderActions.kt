@@ -9,6 +9,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -206,8 +207,8 @@ fun ExpandableSearchBar(
     visibility.targetState = visible
     AnimatedVisibility(
         visibleState = visibility,
-        enter = fadeIn(animationSpec = tween(200)) + expandVertically(animationSpec = tween(250)),
-        exit = fadeOut(animationSpec = tween(150)) + shrinkVertically(animationSpec = tween(200)),
+        enter = fadeIn(animationSpec = Motion.fadeIn()) + expandVertically(animationSpec = Motion.smooth()),
+        exit = fadeOut(animationSpec = Motion.fadeOut()) + shrinkVertically(animationSpec = Motion.smooth()),
         modifier = modifier,
     ) {
         val focusRequester = remember { FocusRequester() }

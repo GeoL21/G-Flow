@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -98,10 +99,10 @@ fun CoverFlowArtwork(
         targetState = url,
         transitionSpec = {
             if (animate) {
-                (slideInHorizontally(animationSpec = tween(420)) { it / 2 } + fadeIn(animationSpec = tween(240)))
+                (slideInHorizontally(animationSpec = Motion.pushPop()) { it / 2 } + fadeIn(animationSpec = Motion.fadeIn()))
                     .togetherWith(
-                        slideOutHorizontally(animationSpec = tween(420)) { -it / 2 } +
-                            fadeOut(animationSpec = tween(240)),
+                        slideOutHorizontally(animationSpec = Motion.pushPop()) { -it / 2 } +
+                            fadeOut(animationSpec = Motion.fadeOut()),
                     )
             } else {
                 (fadeIn(animationSpec = snap()) togetherWith fadeOut(animationSpec = snap()))
@@ -113,7 +114,7 @@ fun CoverFlowArtwork(
         val rotationY by
             transition.animateFloat(
                 label = "coverFlowRotation",
-                transitionSpec = { if (animate) tween(420) else snap() },
+                transitionSpec = { if (animate) Motion.pushPop() else snap() },
             ) { state ->
                 if (state == EnterExitState.Visible) 0f else -52f
             }
@@ -206,7 +207,7 @@ private fun LoadingArtwork(
             ) {
                 snap()
             } else {
-                tween(220)
+                Motion.fadeIn()
             },
         label = "miniPlayerArtworkFade",
     )

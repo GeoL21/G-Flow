@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.navigation
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -72,7 +73,7 @@ internal fun Modifier.expressiveNavigationElement(
     val visibility = LocalNavVisibilityScope.current ?: return this
     val state = LocalNavigationContainerState.current
     if (state?.elementPattern != NavigationPattern.Expressive || !rememberNavigationMotion().enabled) return this
-    val spatial = MotionScheme.expressive().defaultSpatialSpec<Rect>()
+    val spatial = Motion.scheme.defaultSpatialSpec<Rect>()
     return with(scope) {
         sharedElement(
             rememberSharedContentState(key),

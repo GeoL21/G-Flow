@@ -14,6 +14,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -238,10 +239,7 @@ fun MiniPlayer(
                                     Animatable(dragOffsetX).animateTo(
                                         targetValue = 0f,
                                         animationSpec =
-                                            spring(
-                                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                stiffness = Spring.StiffnessLow,
-                                            ),
+                                            Motion.swipeRelease(),
                                     ) {
                                         dragOffsetX = value
                                     }

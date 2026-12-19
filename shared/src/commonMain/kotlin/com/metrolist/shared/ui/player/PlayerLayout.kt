@@ -8,6 +8,7 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -267,10 +268,7 @@ internal fun TabletPlayerContent(
         val lyricsFraction by animateFloatAsState(
             targetValue = if (uiState.isLyricsVisible && !compactWidth) 1f else 0f,
             animationSpec =
-                tween(
-                    durationMillis = 300,
-                    easing = FastOutSlowInEasing,
-                ),
+                Motion.panel(),
             label = "tabletLyricsDrawer",
         )
 
@@ -1922,7 +1920,7 @@ internal fun ActiveLyricsLine(
                 AnimatedContent(
                     targetState = currentLine to lineEndTime,
                     transitionSpec = {
-                        (fadeIn(animationSpec = tween(400)) togetherWith fadeOut(animationSpec = tween(400)))
+                        (fadeIn(animationSpec = Motion.fadeIn()) togetherWith fadeOut(animationSpec = Motion.fadeOut()))
                             .using(null)
                     },
                     contentAlignment = Alignment.Center,

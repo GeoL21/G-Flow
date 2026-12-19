@@ -12,6 +12,7 @@
 
 package com.metrolist.android.ui.component
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -100,7 +101,7 @@ fun Material3SettingsGroup(
         AnimatedContent(
             targetState = items,
             transitionSpec = {
-                fadeIn(tween(300)) togetherWith fadeOut(tween(300))
+                fadeIn(Motion.fadeIn()) togetherWith fadeOut(Motion.fadeOut())
             },
             label = "itemsTransition",
         ) { currentItems ->
@@ -112,8 +113,8 @@ fun Material3SettingsGroup(
                     currentItems.forEachIndexed { index, item ->
                         AnimatedVisibility(
                             visible = true,
-                            enter = fadeIn(tween(300)) + expandVertically(tween(300)),
-                            exit = fadeOut(tween(300)) + shrinkVertically(tween(300)),
+                            enter = fadeIn(Motion.fadeIn()) + expandVertically(Motion.smooth()),
+                            exit = fadeOut(Motion.fadeOut()) + shrinkVertically(Motion.smooth()),
                         ) {
                             Material3SettingsItemRow(
                                 item = item,

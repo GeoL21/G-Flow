@@ -9,6 +9,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -635,7 +636,7 @@ private fun SummaryGrid(state: StatisticsUiState) {
         anim.snapTo(0f)
         anim.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 850, easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)),
+            animationSpec = Motion.smooth(),
         )
     }
     val progress = anim.value

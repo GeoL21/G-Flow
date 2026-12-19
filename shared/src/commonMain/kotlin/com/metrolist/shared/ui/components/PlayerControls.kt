@@ -9,6 +9,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
@@ -177,7 +178,7 @@ fun PlayerPrimaryControls(
                     1.9f
                 }
             ) * compactFactor,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+        animationSpec = Motion.button(),
         label = "playPauseWeight",
     )
     val backButtonWeight by animateFloatAsState(
@@ -191,7 +192,7 @@ fun PlayerPrimaryControls(
             } else {
                 0.6f
             },
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+        animationSpec = Motion.button(),
         label = "backButtonWeight",
     )
     val nextButtonWeight by animateFloatAsState(
@@ -205,7 +206,7 @@ fun PlayerPrimaryControls(
             } else {
                 0.6f
             },
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+        animationSpec = Motion.button(),
         label = "nextButtonWeight",
     )
 

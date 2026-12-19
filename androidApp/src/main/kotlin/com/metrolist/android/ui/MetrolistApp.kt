@@ -9,6 +9,7 @@
 
 package com.metrolist.android.ui
 
+import com.metrolist.shared.ui.motion.Motion
 import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
@@ -872,7 +873,7 @@ fun MetrolistApp(
         val navigationVisibilityProgress =
             animateFloatAsState(
                 targetValue = if (shouldShowNavigationBar) 1f else 0f,
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
+                animationSpec = Motion.button(),
                 label = "navigationVisibility",
             )
         val hasBottomNavigation = navigationSuiteType.isNavigationBar
@@ -1354,7 +1355,7 @@ fun MetrolistApp(
                             playerBottomSheetState.targetAnchor != EXPANDED_ANCHOR
                         ) {
                             playerBottomSheetState.collapse(
-                                spring(dampingRatio = 0.9f, stiffness = 700f),
+                                Motion.button(),
                             )
                         }
                     }

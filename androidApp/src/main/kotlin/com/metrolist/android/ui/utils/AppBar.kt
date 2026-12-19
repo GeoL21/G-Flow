@@ -12,6 +12,7 @@
 
 package com.metrolist.android.ui.utils
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.Spring
@@ -35,7 +36,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 fun appBarScrollBehavior(
     state: TopAppBarState = rememberTopAppBarState(),
     canScroll: () -> Boolean = { true },
-    snapAnimationSpec: AnimationSpec<Float>? = spring(stiffness = Spring.StiffnessMediumLow),
+    snapAnimationSpec: AnimationSpec<Float>? = Motion.smooth(),
     flingAnimationSpec: DecayAnimationSpec<Float>? = rememberSplineBasedDecay(),
 ): TopAppBarScrollBehavior {
     val currentCanScroll by rememberUpdatedState(canScroll)

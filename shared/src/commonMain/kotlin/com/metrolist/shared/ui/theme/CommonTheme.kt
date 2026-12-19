@@ -8,6 +8,7 @@
 
 package com.metrolist.shared.ui.theme
 
+import com.metrolist.shared.ui.motion.rememberMotionScheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -112,7 +113,7 @@ fun MetrolistTheme(
             }
         }
 
-    val motionScheme = remember { MotionScheme.expressive() }
+    val motionScheme = rememberMotionScheme()
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
 
     IosAppearanceProvider {

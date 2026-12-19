@@ -9,6 +9,7 @@
 
 package com.metrolist.android.ui.screens
 
+import com.metrolist.shared.ui.motion.Motion
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -358,10 +359,10 @@ fun RecognitionScreen(
                 },
                 transitionSpec = {
                     (
-                        fadeIn(tween(220, delayMillis = 60)) +
-                            scaleIn(tween(220, delayMillis = 60), initialScale = 0.94f)
+                        fadeIn(Motion.fadeIn()) +
+                            scaleIn(Motion.snappy(), initialScale = 0.94f)
                     ).togetherWith(
-                        fadeOut(tween(100)) + scaleOut(tween(120), targetScale = 0.94f),
+                        fadeOut(Motion.fadeOut()) + scaleOut(Motion.fadeOut(), targetScale = 0.94f),
                     ).using(SizeTransform(clip = false))
                 },
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -719,7 +720,7 @@ private fun RecognitionHero(
     val audioLevel by MusicRecognitionService.audioLevel.collectAsState()
     val smoothLevel by animateFloatAsState(
         targetValue = if (kind == HeroKind.Capture) audioLevel else 0f,
-        animationSpec = tween(durationMillis = 120),
+        animationSpec = Motion.micro(),
         label = "audio_level",
     )
     var elapsedSeconds by remember { mutableIntStateOf(0) }
@@ -738,12 +739,12 @@ private fun RecognitionHero(
     val phaseB by rememberWavePhase(motionActive, 10_000L)
     val heroHeight by animateDpAsState(
         targetValue = if (kind == HeroKind.None) 0.dp else HeroTotalHeight,
-        animationSpec = if (kind == HeroKind.None) snap() else tween(350),
+        animationSpec = if (kind == HeroKind.None) snap() else Motion.smooth(),
         label = "hero_height",
     )
     val heroAlpha by animateFloatAsState(
         targetValue = if (kind == HeroKind.None) 0f else 1f,
-        animationSpec = if (kind == HeroKind.None) snap() else tween(250),
+        animationSpec = if (kind == HeroKind.None) snap() else Motion.smoothEffect(),
         label = "hero_alpha",
     )
     val outerSize by animateDpAsState(
@@ -753,12 +754,12 @@ private fun RecognitionHero(
                 HeroKind.None -> 0.dp
                 else -> 150.dp
             },
-        animationSpec = if (kind == HeroKind.None) snap() else tween(350),
+        animationSpec = if (kind == HeroKind.None) snap() else Motion.smooth(),
         label = "outer_size",
     )
     val innerSize by animateDpAsState(
         targetValue = if (kind == HeroKind.Capture || kind == HeroKind.Processing) 128.dp else 0.dp,
-        animationSpec = if (kind == HeroKind.None) snap() else tween(350),
+        animationSpec = if (kind == HeroKind.None) snap() else Motion.smooth(),
         label = "inner_size",
     )
     val outerColor by animateColorAsState(
@@ -768,7 +769,7 @@ private fun RecognitionHero(
             } else {
                 MaterialTheme.colorScheme.primaryContainer
             },
-        animationSpec = tween(350),
+        animationSpec = Motion.smoothEffect(),
         label = "outer_color",
     )
 
@@ -786,8 +787,8 @@ private fun RecognitionHero(
             ) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = isListening,
-                    enter = fadeIn(tween(200)),
-                    exit = fadeOut(tween(100)),
+                    enter = fadeIn(Motion.fadeIn()),
+                    exit = fadeOut(Motion.fadeOut()),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
@@ -856,7 +857,7 @@ private fun RecognitionHero(
                                 },
                             ),
                 )
-                Crossfade(targetState = kind, animationSpec = tween(250), label = "hero_icon") { target ->
+                Crossfade(targetState = kind, animationSpec = Motion.fadeIn(), label = "hero_icon") { target ->
                     val icon =
                         when (target) {
                             HeroKind.Capture, HeroKind.NoMic -> MetrolistIcons.Rounded.Mic
@@ -915,8 +916,8 @@ private fun RecognitionCaptureFooter(
     ) {
         AnimatedVisibility(
             visible = !isListening,
-            enter = fadeIn(tween(200)),
-            exit = fadeOut(tween(100)),
+            enter = fadeIn(Motion.fadeIn()),
+            exit = fadeOut(Motion.fadeOut()),
         ) {
             Text(
                 text = stringResource(Res.string.tap_to_recognize),
@@ -927,8 +928,8 @@ private fun RecognitionCaptureFooter(
         }
         AnimatedVisibility(
             visible = isListening,
-            enter = fadeIn(tween(200)),
-            exit = fadeOut(tween(100)),
+            enter = fadeIn(Motion.fadeIn()),
+            exit = fadeOut(Motion.fadeOut()),
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 RecognitionWaveform(

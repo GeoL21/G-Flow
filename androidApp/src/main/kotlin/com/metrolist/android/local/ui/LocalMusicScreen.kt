@@ -12,6 +12,7 @@
 
 package com.metrolist.android.local.ui
 
+import com.metrolist.shared.ui.motion.Motion
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -395,8 +396,8 @@ fun LocalMusicScreen(
             AnimatedContent(
                 targetState = Triple(selectedFolder, selectedAlbum, selectedArtist),
                 transitionSpec = {
-                    (slideInVertically(initialOffsetY = { it / 3 }) + fadeIn(tween(220)))
-                        .togetherWith(slideOutVertically(targetOffsetY = { -it / 5 }) + fadeOut(tween(180)))
+                    (slideInVertically(initialOffsetY = { it / 3 }) + fadeIn(Motion.fadeIn()))
+                        .togetherWith(slideOutVertically(targetOffsetY = { -it / 5 }) + fadeOut(Motion.fadeOut()))
                         .using(SizeTransform(clip = false))
                 },
                 label = "detail_transition",
@@ -1105,7 +1106,7 @@ private fun SongsTabContent(
                         } else {
                             Color.Transparent
                         },
-                    animationSpec = tween(300),
+                    animationSpec = Motion.smoothEffect(),
                     label = "row_bg",
                 )
 
@@ -1290,7 +1291,7 @@ private fun SongsTabContent(
         if (onShuffleSongs != null) {
             val scale by animateFloatAsState(
                 targetValue = 1f,
-                animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
+                animationSpec = Motion.bouncy(),
                 label = "fab_scale",
             )
             FloatingActionButton(

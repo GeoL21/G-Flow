@@ -14,6 +14,7 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -777,7 +778,7 @@ private fun SubtitleOverlay(
                 modifier =
                     Modifier
                         .wrapContentSize(Alignment.Center)
-                        .animateContentSize(animationSpec = tween(200))
+                        .animateContentSize(animationSpec = Motion.smooth())
                         .widthIn(min = 120.dp, max = 600.dp),
             ) {
                 Box(
@@ -787,8 +788,8 @@ private fun SubtitleOverlay(
                     AnimatedContent(
                         targetState = currentLine to lineEndTime,
                         transitionSpec = {
-                            (fadeIn(animationSpec = tween(200)) + slideInVertically(initialOffsetY = { it / 4 }))
-                                .togetherWith(fadeOut(animationSpec = tween(200)))
+                            (fadeIn(animationSpec = Motion.fadeIn()) + slideInVertically(initialOffsetY = { it / 4 }))
+                                .togetherWith(fadeOut(animationSpec = Motion.fadeOut()))
                         },
                         label = "subtitleContentSwitch",
                     ) { (line, displayedLineEndTime) ->

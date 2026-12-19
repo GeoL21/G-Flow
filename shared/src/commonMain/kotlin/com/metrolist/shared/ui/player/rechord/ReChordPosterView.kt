@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -273,12 +274,12 @@ fun ReChordExpressivePosterLyrics(
                             isPast -> palette.onBackground.copy(alpha = 0.88f)
                             else -> palette.onBackground.copy(alpha = 0.34f)
                         },
-                        animationSpec = tween(durationMillis = 220),
+                        animationSpec = Motion.fadeIn(),
                         label = "lyricWordColor",
                     )
                     val wordScale by animateFloatAsState(
                         targetValue = if (isActive) 1.07f else 1f,
-                        animationSpec = spring(dampingRatio = 0.65f, stiffness = 400f),
+                        animationSpec = Motion.snappy(),
                         label = "lyricWordScale",
                     )
 

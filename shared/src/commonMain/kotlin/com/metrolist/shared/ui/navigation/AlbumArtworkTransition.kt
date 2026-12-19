@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.navigation
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -181,7 +182,7 @@ fun Modifier.albumArtworkTransition(
         onDispose { overlay.radii.remove("$key/$role") }
     }
     val otherRadius = overlay.radii["$key/$other"] ?: cornerRadius
-    val spatialSpec = MotionScheme.expressive().defaultSpatialSpec<Dp>()
+    val spatialSpec = Motion.scheme.defaultSpatialSpec<Dp>()
     val radius =
         visibility.transition.animateDp(
             transitionSpec = { spatialSpec },

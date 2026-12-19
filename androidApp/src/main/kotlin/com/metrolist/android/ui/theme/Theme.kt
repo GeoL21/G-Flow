@@ -12,6 +12,7 @@
 
 package com.metrolist.android.ui.theme
 
+import com.metrolist.shared.ui.motion.rememberMotionScheme
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import android.app.UiModeManager
@@ -158,7 +159,7 @@ fun MetrolistTheme(
             }
         }
 
-    val motionScheme = remember { MotionScheme.expressive() }
+    val motionScheme = rememberMotionScheme()
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
     val background = colorScheme.surface.toArgb()
     DisposableEffect(context, background) {

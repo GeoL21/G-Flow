@@ -14,6 +14,7 @@
 
 package com.metrolist.shared.ui.design.expressive.components
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -193,10 +194,7 @@ fun ExpressiveMiniPlayer(
                                         Animatable(from).animateTo(
                                             targetValue = 0f,
                                             animationSpec =
-                                                spring(
-                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                    stiffness = Spring.StiffnessLow,
-                                                ),
+                                                Motion.swipeRelease(),
                                         ) { dragOffsetX = value }
                                     }
                                 },

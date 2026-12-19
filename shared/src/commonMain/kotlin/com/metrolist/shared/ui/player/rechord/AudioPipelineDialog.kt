@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -88,7 +89,7 @@ fun AudioPipelineDialog(
 
     val animatedScore by animateFloatAsState(
         targetValue = info.fidelityScore.coerceIn(0, 100) / 100f,
-        animationSpec = tween(durationMillis = 780, easing = FastOutSlowInEasing),
+        animationSpec = Motion.smooth(),
         label = "fidelitySweep",
     )
 

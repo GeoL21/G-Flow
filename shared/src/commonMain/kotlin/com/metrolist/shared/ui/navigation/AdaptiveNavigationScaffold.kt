@@ -9,6 +9,7 @@
 
 package com.metrolist.shared.ui.navigation
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -464,10 +465,7 @@ private fun <T> DesktopWideNavigationRail(
     val animatedWidth by animateDpAsState(
         targetValue = if (isSidebarExpanded) WideNavigationRailExpandedWidth else WideNavigationRailCollapsedWidth,
         animationSpec =
-            spring(
-                dampingRatio = 0.82f,
-                stiffness = 380f,
-            ),
+            Motion.smooth(),
         label = "sidebarWidth",
     )
 
@@ -580,20 +578,17 @@ private fun <T> DesktopWideNavigationRail(
                                             contentAlignment = Alignment.Center,
                                             transitionSpec = {
                                                 (
-                                                    fadeIn(animationSpec = tween(180)) +
+                                                    fadeIn(animationSpec = Motion.fadeIn()) +
                                                         scaleIn(
                                                             initialScale = 0.8f,
                                                             animationSpec =
-                                                                spring(
-                                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                                    stiffness = Spring.StiffnessMediumLow,
-                                                                ),
+                                                                Motion.bouncy(),
                                                         )
                                                 ) togetherWith (
-                                                    fadeOut(animationSpec = tween(120)) +
+                                                    fadeOut(animationSpec = Motion.fadeOut()) +
                                                         scaleOut(
                                                             targetScale = 0.85f,
-                                                            animationSpec = tween(120),
+                                                            animationSpec = Motion.fadeOut(),
                                                         )
                                                 )
                                             },
@@ -679,12 +674,12 @@ private fun <T> ColumnScope.SlimNavigationBar(
         visible = navigationVisible,
         enter =
             expandVertically(
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
+                animationSpec = Motion.button(),
                 expandFrom = Alignment.Bottom,
             ),
         exit =
             shrinkVertically(
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
+                animationSpec = Motion.button(),
                 shrinkTowards = Alignment.Bottom,
             ),
     ) {

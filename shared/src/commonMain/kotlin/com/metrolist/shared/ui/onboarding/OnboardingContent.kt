@@ -9,6 +9,7 @@
 
 package com.metrolist.shared.ui.onboarding
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -191,7 +192,7 @@ private fun OnboardingPageLayout(
             stateDescription = stepDescription
         },
     ) {
-        AnimatedVisibility(visible = welcome, enter = fadeIn(tween(320)), exit = fadeOut(tween(320))) {
+        AnimatedVisibility(visible = welcome, enter = fadeIn(Motion.fadeIn()), exit = fadeOut(Motion.fadeOut())) {
             WelcomeBackdrop(paused, onFinished = { onPausedChange(true) })
         }
         BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -363,7 +364,7 @@ private fun OnboardingBottomActions(
 ) {
     val secondaryWeight by animateFloatAsState(
         targetValue = if (content.secondaryLabel == null) 0f else 1f,
-        animationSpec = tween(320),
+        animationSpec = Motion.smooth(),
         label = "Onboarding primary button width",
     )
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -9,6 +9,7 @@
 
 package com.metrolist.shared.ui.navigation
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
@@ -81,12 +82,12 @@ internal fun <T> FloatingNavigation(
         modifier = modifier,
         enter =
             expandVertically(
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
+                animationSpec = Motion.button(),
                 expandFrom = Alignment.Bottom,
             ),
         exit =
             shrinkVertically(
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 700f),
+                animationSpec = Motion.button(),
                 shrinkTowards = Alignment.Bottom,
             ),
     ) {
@@ -211,8 +212,8 @@ private fun <T> FloatingNavigationItem(
     ) {
         AnimatedVisibility(
             visible = selected,
-            enter = fadeIn() + expandHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
-            exit = fadeOut() + shrinkHorizontally(spring(dampingRatio = 0.9f, stiffness = 700f)),
+            enter = fadeIn() + expandHorizontally(Motion.button()),
+            exit = fadeOut() + shrinkHorizontally(Motion.button()),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(imageVector = item.selectedIcon, contentDescription = null, tint = contentColor)

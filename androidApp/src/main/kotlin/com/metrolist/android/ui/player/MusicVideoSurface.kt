@@ -9,6 +9,7 @@
 
 package com.metrolist.android.ui.player
 
+import com.metrolist.shared.ui.motion.Motion
 import android.graphics.Outline
 import android.view.LayoutInflater
 import android.view.View
@@ -107,7 +108,7 @@ fun MusicVideoSurface(
     val isVideoReady = hasFrame
     val videoAlpha by animateFloatAsState(
         targetValue = if (isVideoReady) 1f else 0f,
-        animationSpec = tween(durationMillis = 150),
+        animationSpec = Motion.fadeIn(),
         label = "musicVideoFade",
     )
 

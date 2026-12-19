@@ -14,6 +14,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -108,15 +109,12 @@ fun VintagePlayerControls(
             if (scale.value != 1f) {
                 scale.animateTo(
                     targetValue = 1.2f,
-                    animationSpec = tween(durationMillis = 100, easing = FastOutSlowInEasing),
+                    animationSpec = Motion.button(),
                 )
                 scale.animateTo(
                     targetValue = 1f,
                     animationSpec =
-                        spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow,
-                        ),
+                        Motion.successPop(),
                 )
             }
         } else {

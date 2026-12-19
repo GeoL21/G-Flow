@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -100,10 +101,10 @@ fun ElegantNowPlayingScreen(
 ) {
     val fallbackColor = MaterialTheme.colorScheme.primary
     val palette = remember(seedColor, fallbackColor) { ReChordPalette.fromSeed(seedColor, fallbackColor) }
-    val bgTop by animateColorAsState(palette.backgroundTop, tween(650), label = "bgTop")
-    val bgBottom by animateColorAsState(palette.backgroundBottom, tween(650), label = "bgBottom")
-    val accent by animateColorAsState(palette.accent, tween(550), label = "accent")
-    val btnFill by animateColorAsState(palette.surfaceButton, tween(550), label = "btnFill")
+    val bgTop by animateColorAsState(palette.backgroundTop, Motion.smooth(), label = "bgTop")
+    val bgBottom by animateColorAsState(palette.backgroundBottom, Motion.smooth(), label = "bgBottom")
+    val accent by animateColorAsState(palette.accent, Motion.smooth(), label = "accent")
+    val btnFill by animateColorAsState(palette.surfaceButton, Motion.smooth(), label = "btnFill")
 
     var showAudioPipeline by remember { mutableStateOf(false) }
     var showAudioStudio by remember { mutableStateOf(false) }
@@ -298,7 +299,7 @@ fun ElegantNowPlayingScreen(
                 ) {
                     AnimatedContent(
                         targetState = skin,
-                        transitionSpec = { fadeIn(tween(320)) togetherWith fadeOut(tween(260)) },
+                        transitionSpec = { fadeIn(Motion.fadeIn()) togetherWith fadeOut(Motion.fadeOut()) },
                         label = "elegantSkinTransition",
                     ) { activeSkin ->
                         when (activeSkin) {

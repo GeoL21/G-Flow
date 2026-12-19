@@ -7,6 +7,8 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.animation.core.snap
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -68,7 +70,7 @@ private fun Scrollbar(
     var isDragging by remember(state) { mutableStateOf(false) }
     val alpha by animateFloatAsState(
         targetValue = if (isDesktop || state.isScrollInProgress || isDragging) 1f else 0f,
-        animationSpec = tween(durationMillis = if (isDesktop) 0 else 400),
+        animationSpec = if (isDesktop) snap() else Motion.fadeOut(),
         label = "Scrollbar visibility",
     )
     val minThumbLength = with(LocalDensity.current) { 32.dp.toPx() }

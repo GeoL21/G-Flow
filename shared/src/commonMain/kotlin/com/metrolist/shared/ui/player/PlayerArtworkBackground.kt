@@ -6,6 +6,7 @@
  */
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
@@ -1009,7 +1010,7 @@ internal fun rememberAnimatedGradientStops(
     val transitioningStops =
         gradientColorStops
             .map { (position, color) ->
-                val animatedColor by animateColorAsState(color, tween(500))
+                val animatedColor by animateColorAsState(color, Motion.smooth())
                 position to animatedColor
             }.toTypedArray()
     if (!animate || transitioningStops.size < 2) return { transitioningStops }

@@ -8,6 +8,7 @@
 
 package com.metrolist.shared.ui.player
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
@@ -274,10 +275,7 @@ internal fun Modifier.artworkSwipe(
                 if (dragging) {
                     snap()
                 } else {
-                    spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMedium,
-                    )
+                    Motion.swipeRelease()
                 },
             label = "artworkSwipe",
         )
@@ -777,7 +775,7 @@ fun PlayerScreen(
                     PlayerBackgroundStyle.SOLID -> MaterialTheme.colorScheme.onSurface
                 }
             },
-        animationSpec = if (!playerContentState.isActive) snap() else spring(),
+        animationSpec = if (!playerContentState.isActive) snap() else Motion.pushPop(),
         label = "TextBackgroundColor",
     )
     platform.PlayerWindowEffects(
@@ -863,10 +861,7 @@ fun PlayerScreen(
                 if (!allowArtworkExpansion) {
                     snap()
                 } else {
-                    spring(
-                        stiffness = Spring.StiffnessMediumLow,
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                    )
+                    Motion.smooth()
                 }
             }
         }
@@ -1394,8 +1389,8 @@ fun PlayerScreen(
                                 AnimatedContent(
                                     targetState = uiState.isLyricsVisible,
                                     transitionSpec = {
-                                        fadeIn(animationSpec = tween(400, delayMillis = 90))
-                                            .togetherWith(fadeOut(animationSpec = tween(400)))
+                                        fadeIn(animationSpec = Motion.fadeIn())
+                                            .togetherWith(fadeOut(animationSpec = Motion.fadeOut()))
                                     },
                                     label = "lyricsToggle",
                                     modifier = Modifier.weight(1f),

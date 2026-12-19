@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.components
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -157,10 +158,7 @@ fun SwipeBackLayout(
                                     animatable.animateTo(
                                         targetValue = target,
                                         animationSpec =
-                                            spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMediumLow,
-                                            ),
+                                            Motion.swipeRelease(),
                                     ) {
                                         dragOffset = value
                                     }
@@ -172,10 +170,7 @@ fun SwipeBackLayout(
                                     animatable.animateTo(
                                         targetValue = 0f,
                                         animationSpec =
-                                            spring(
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMediumLow,
-                                            ),
+                                            Motion.swipeRelease(),
                                     ) {
                                         dragOffset = value
                                     }

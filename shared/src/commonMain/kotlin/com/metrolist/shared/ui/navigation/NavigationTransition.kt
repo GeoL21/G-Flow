@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.navigation
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
@@ -77,7 +78,7 @@ class NavigationMotion internal constructor(
                 if (pattern ==
                     NavigationPattern.Expressive
                 ) {
-                    MotionScheme.expressive().defaultSpatialSpec<Float>()
+                    Motion.scheme.defaultSpatialSpec<Float>()
                 } else {
                     spatialSpec
                 }

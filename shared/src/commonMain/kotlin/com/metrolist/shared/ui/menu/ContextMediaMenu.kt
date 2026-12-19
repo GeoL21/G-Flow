@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.menu
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
@@ -310,13 +311,13 @@ fun CursorDropdownMenu(
         transition.AnimatedVisibility(
             visible = { it },
             enter =
-                fadeIn(animationSpec = spring(dampingRatio = 0.7f, stiffness = 500f)) +
-                    scaleIn(initialScale = 0.85f, animationSpec = spring(dampingRatio = 0.7f, stiffness = 500f)) +
-                    expandVertically(expandFrom = Alignment.Top, animationSpec = spring(dampingRatio = 0.7f, stiffness = 500f)),
+                fadeIn(animationSpec = Motion.contextMenu()) +
+                    scaleIn(initialScale = 0.85f, animationSpec = Motion.contextMenu()) +
+                    expandVertically(expandFrom = Alignment.Top, animationSpec = Motion.contextMenu()),
             exit =
-                fadeOut(animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f)) +
-                    scaleOut(targetScale = 0.85f, animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f)) +
-                    shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = spring(dampingRatio = 0.8f, stiffness = 600f)),
+                fadeOut(animationSpec = Motion.fadeOut()) +
+                    scaleOut(targetScale = 0.85f, animationSpec = Motion.fadeOut()) +
+                    shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = Motion.fadeOut()),
         ) {
             Surface(
                 shape = ComponentShapes.MenuExteriorShape,

@@ -14,6 +14,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -345,8 +346,8 @@ private fun SearchEnterMotion(
 ) {
     AnimatedVisibility(
         visible = true,
-        enter = fadeIn(spring(stiffness = Spring.StiffnessMediumLow)),
-        exit = fadeOut(spring(stiffness = Spring.StiffnessMedium)),
+        enter = fadeIn(Motion.fadeIn()),
+        exit = fadeOut(Motion.fadeOut()),
         modifier = modifier,
     ) {
         content()
