@@ -452,15 +452,17 @@ fun ElegantNowPlayingScreen(
                         FloatingControlButton(
                             icon = MetrolistIcons.Rounded.SkipPrevious,
                             contentDescription = "Anterior",
-                            containerColor = btnFill,
+                            containerColor = accent.copy(alpha = 0.22f),
                             iconTint = accent,
                             onClick = onPrevious,
                         )
                         FloatingControlButton(
                             icon = if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
                             contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                            containerColor = btnFill,
-                            iconTint = accent,
+                            // G-Flow: play relleno con el acento de la portada e ícono oscuro, para que
+                            // destaque sobre el fondo Material You; anterior/siguiente con el acento al 22 %.
+                            containerColor = accent,
+                            iconTint = bgBottom,
                             size = 74.dp,
                             iconSize = 32.dp,
                             onClick = onTogglePlayPause,
@@ -468,7 +470,7 @@ fun ElegantNowPlayingScreen(
                         FloatingControlButton(
                             icon = MetrolistIcons.Rounded.SkipNext,
                             contentDescription = "Siguiente",
-                            containerColor = btnFill,
+                            containerColor = accent.copy(alpha = 0.22f),
                             iconTint = accent,
                             onClick = onNext,
                         )
