@@ -7,6 +7,7 @@
 
 package com.metrolist.shared.ui.navigation
 
+import androidx.compose.animation.core.snap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
@@ -112,8 +113,12 @@ class NavigationMotion internal constructor(
      */
     fun tabTransition(): ContentTransform =
         if (enabled) {
-            fadeIn(tween(Motion.FADE_MS, delayMillis = TAB_EXIT_MS, easing = Motion.EaseOut))
-                .togetherWith(fadeOut(tween(TAB_EXIT_MS, easing = Motion.EaseInOut)))
+            // G-Flow: como en las pestañas de iOS/Pixel, el cambio es casi instantáneo. La pestaña nueva
+            // se arma desde cero (hasta ~90 ms en el primer cuadro): una animación larga se cortaba
+            // a la mitad y se veía a saltos. La anterior se oculta al instante (sin superponerse) y
+            // la nueva entra con un fundido corto que empieza casi opaco.
+            fadeIn(tween(Motion.FADE_MS, easing = Motion.EaseOut), initialAlpha = TAB_INITIAL_ALPHA)
+                .togetherWith(fadeOut(snap()))
         } else {
             EnterTransition.None togetherWith ExitTransition.None
         }
@@ -125,7 +130,7 @@ class NavigationMotion internal constructor(
 }
 
 private const val GESTURE_SPAN_MS = 300
-private const val TAB_EXIT_MS = 90
+private const val TAB_INITIAL_ALPHA = 0.85f
 
 @Composable
 fun rememberNavigationMotion(): NavigationMotion {

@@ -14,6 +14,7 @@
 
 package com.metrolist.android.ui.screens
 
+import kotlinx.coroutines.delay
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -413,6 +414,9 @@ fun SearchScreen(
         } else if (!isQuerySubmitted && initialQuery.isNullOrBlank()) {
             if (!searchViewModel.hasRequestedInitialFocus && query.isEmpty()) {
                 searchViewModel.hasRequestedInitialFocus = true
+                // G-Flow: el teclado sale cuando ya terminó el cambio de pantalla; si sale a la vez,
+                // el teclado y la transición se pelean los mismos cuadros y se ve a saltos.
+                delay(TECLADO_TRAS_TRANSICION_MS)
                 focusRequester.requestFocus()
             }
         }
@@ -829,3 +833,6 @@ private fun Context.copyTextToClipboard(
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
 }
+
+/** Espera para abrir el teclado: el armado de la pantalla y el fundido de pestaña (150 ms), con margen. */
+private const val TECLADO_TRAS_TRANSICION_MS = 250L
