@@ -256,7 +256,7 @@ android {
         applicationId = "com.geol.gflow"
         minSdk = 24
         targetSdk = 37
-        versionCode = 158
+        versionCode = 159
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -268,7 +268,7 @@ android {
 
         buildConfigField("Long", "DISCORD_APP_ID", "1447278780795064401L")
         // G-Flow no busca actualizaciones de Elegant.
-        buildConfigField("Boolean", "UPDATER_ENABLED", "false")
+        buildConfigField("Boolean", "UPDATER_ENABLED", "true")
         buildConfigField("Boolean", "UPSTREAM_UPDATES_BLOCKED", "false")
         buildConfigField("String", "BUNDLED_LANGUAGE_TAGS", "\"${bundledLanguageTags.joinToString(",")}\"")
     }

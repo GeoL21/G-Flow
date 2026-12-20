@@ -597,7 +597,8 @@ class Settings(
     var maxSongCacheSize by preference(1024)
     var maxImageCacheSize by preference(512)
     var audioCacheLocation by preference("INTERNAL")
-    var downloadLocation by preference("INTERNAL")
+    // G-Flow: las descargas van a Música/… del teléfono (visibles en otras apps), no dentro de la app.
+    var downloadLocation by preference("SHARED_MEDIA")
     var customDownloadPath by preference("")
     var autoDownloadOnLike by preference(false)
     var autoDownloadSavedCollections by preference(false)

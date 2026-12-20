@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.ui.player.rechord
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
@@ -386,7 +387,8 @@ fun ElegantNowPlayingScreen(
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(end = 18.dp, bottom = 14.dp),
+                            // G-Flow: la columna queda con 3 botones, encima de la fila de reproducción.
+                            .padding(end = 18.dp, bottom = 102.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -412,35 +414,16 @@ fun ElegantNowPlayingScreen(
                             iconTint = accent,
                             onClick = onToggleLike,
                         )
-                        FloatingControlButton(
-                            icon = MetrolistIcons.Rounded.SkipPrevious,
-                            contentDescription = "Anterior",
-                            containerColor = btnFill,
-                            iconTint = accent,
-                            onClick = onPrevious,
-                        )
-                        FloatingControlButton(
-                            icon = if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
-                            contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                            containerColor = btnFill,
-                            iconTint = accent,
-                            onClick = onTogglePlayPause,
-                        )
-                        FloatingControlButton(
-                            icon = MetrolistIcons.Rounded.SkipNext,
-                            contentDescription = "Siguiente",
-                            containerColor = btnFill,
-                            iconTint = accent,
-                            onClick = onNext,
-                        )
                     }
 
                     // ── Track Title & Artist ─────────────────────────────────
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(start = 24.dp, end = 88.dp, bottom = 18.dp),
+                            .padding(start = 24.dp, end = 18.dp, bottom = 18.dp),
                     ) {
+                      Row(verticalAlignment = Alignment.CenterVertically) {
+                       Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title.ifBlank { stringResource(Res.string.app_name) },
                             color = accent,
@@ -459,6 +442,38 @@ fun ElegantNowPlayingScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                       }
+                       // G-Flow: anterior, play/pausa y siguiente junto al título (play más grande).
+                       Spacer(modifier = Modifier.width(10.dp))
+                       Row(
+                           verticalAlignment = Alignment.CenterVertically,
+                           horizontalArrangement = Arrangement.spacedBy(10.dp),
+                       ) {
+                        FloatingControlButton(
+                            icon = MetrolistIcons.Rounded.SkipPrevious,
+                            contentDescription = "Anterior",
+                            containerColor = btnFill,
+                            iconTint = accent,
+                            onClick = onPrevious,
+                        )
+                        FloatingControlButton(
+                            icon = if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
+                            contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                            containerColor = btnFill,
+                            iconTint = accent,
+                            size = 74.dp,
+                            iconSize = 32.dp,
+                            onClick = onTogglePlayPause,
+                        )
+                        FloatingControlButton(
+                            icon = MetrolistIcons.Rounded.SkipNext,
+                            contentDescription = "Siguiente",
+                            containerColor = btnFill,
+                            iconTint = accent,
+                            onClick = onNext,
+                        )
+                       }
+                      }
 
                         if (skin != MetroChordPlayerSkin.POSTER && currentLyricLine.isNotBlank()) {
                             Spacer(modifier = Modifier.height(12.dp))
@@ -897,6 +912,8 @@ private fun FloatingControlButton(
     containerColor: Color,
     iconTint: Color,
     outlined: Boolean = false,
+    size: Dp = 50.dp,
+    iconSize: Dp = 23.dp,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -908,7 +925,7 @@ private fun FloatingControlButton(
     )
     Box(
         modifier = Modifier
-            .size(50.dp)
+            .size(size)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -942,7 +959,7 @@ private fun FloatingControlButton(
                 imageVector = current,
                 contentDescription = contentDescription,
                 tint = iconTint,
-                modifier = Modifier.size(23.dp),
+                modifier = Modifier.size(iconSize),
             )
         }
     }

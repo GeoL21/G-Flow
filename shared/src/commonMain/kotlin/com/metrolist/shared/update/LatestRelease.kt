@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** The repository's latest stable release; GitHub excludes drafts and prereleases from `releases/latest`. */
-const val LATEST_RELEASE_URL = "https://api.github.com/repos/darwinsin822/Elegant/releases/latest"
+const val LATEST_RELEASE_URL = "https://api.github.com/repos/GeoL21/G-Flow/releases/latest"
 
 @Serializable
 data class LatestRelease(
