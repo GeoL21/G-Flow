@@ -5,10 +5,11 @@
  * Licencia: GPL-3.0
  */
 
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.metrolist.android.ui
 
+import androidx.compose.foundation.layout.isImeVisible
 import com.metrolist.shared.ui.motion.RubberBandOverscrollFactory
 import com.metrolist.shared.ui.motion.Motion
 import android.app.SearchManager
@@ -613,6 +614,14 @@ fun MetrolistApp(
 
         LaunchedEffect(Unit) {
             if (!App.claimStartupUpdateCheck()) return@LaunchedEffect
+            // G-Flow: la 1.0.0 traía el actualizador apagado y al arrancar desactivó la búsqueda
+            // automática y sus avisos; esos ajustes se quedaban así al actualizar. Se encienden una
+            // sola vez (si el usuario los apaga después, se respeta).
+            if (!Settings.shared.gflowActualizacionesReactivadas) {
+                Settings.shared.checkForUpdates = true
+                Settings.shared.updateNotifications = true
+                Settings.shared.gflowActualizacionesReactivadas = true
+            }
             val previousVersion = Settings.shared.lastRunAppVersion
             val wasUpdated = previousVersion.isNotBlank() && previousVersion != BuildConfig.VERSION_NAME
             val available =
@@ -824,7 +833,9 @@ fun MetrolistApp(
         val useFloatingNavBar =
             Settings.shared.floatingNavBar && !useDesktopUi && !usesDirectionalNavigation &&
                 navigationSuiteType.isNavigationBar
-        val isImeVisible = WindowInsets.ime.asPaddingValues().calculateBottomPadding() > 0.dp
+        // G-Flow: solo si el teclado está visible (cambia una vez), no su altura en cada cuadro: leerla
+        // aquí recomponía toda la app durante la animación del teclado.
+        val isImeVisible = WindowInsets.isImeVisible
         val shouldHideMiniPlayerForIme = isLandscape && isImeVisible
         val shouldShowMiniPlayer = hasMedia
         val immersiveContent = remember { mutableStateOf(false) }

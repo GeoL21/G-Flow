@@ -12,8 +12,12 @@
  * Interactive Search Screen - Complete stuff/app implementation with navigation and actions
  */
 
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.metrolist.android.ui.screens
 
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.isImeVisible
 import kotlinx.coroutines.delay
 import android.app.Activity
 import android.content.ClipData
@@ -259,8 +263,10 @@ fun SearchScreen(
         WindowInsets.safeDrawing
             .asPaddingValues()
             .calculateStartPadding(LocalLayoutDirection.current)
-    val imeBottomInset = with(density) { WindowInsets.ime.getBottom(this).toDp() }
-    val isImeVisible = imeBottomInset > 0.dp
+    // G-Flow: altura FINAL del teclado (cambia una vez al empezar a subir), no la de cada cuadro de la
+    // animación: así Buscar no se recompone ni se vuelve a medir 60–120 veces mientras sube el teclado.
+    val isImeVisible = WindowInsets.isImeVisible
+    val imeBottomInset = if (isImeVisible) with(density) { WindowInsets.imeAnimationTarget.getBottom(this).toDp() } else 0.dp
     val bottomOverlayInset = maxOf(imeBottomInset, miniPlayerInset)
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current

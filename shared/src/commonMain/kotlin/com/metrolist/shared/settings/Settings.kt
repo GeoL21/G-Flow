@@ -611,6 +611,9 @@ class Settings(
 
     var checkForUpdates by preference(true)
     var updateNotifications by preference(true)
+
+    /** G-Flow: ya se encendieron una vez las actualizaciones que la 1.0.0 dejó apagadas. */
+    var gflowActualizacionesReactivadas by preference(false)
     var updateChannel by preference("")
     var installedNightlyDigest by preference("")
     var lastUpdateCheckTimestamp by preference(0L)
