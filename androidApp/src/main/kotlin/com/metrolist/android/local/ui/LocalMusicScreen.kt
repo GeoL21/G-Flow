@@ -551,7 +551,7 @@ fun LocalMusicScreen(
             title = { Text("Quitar carpeta de la lista") },
             text = {
                 Text(
-                    "Se ocultará \"${target.name}\" de Elegant y se excluirá de futuros re-escaneos selectivos.\n\nNo se borrará ningún archivo de audio de tu dispositivo.",
+                    "Se ocultará \"${target.name}\" de G-Flow y se excluirá de futuros re-escaneos selectivos.\n\nNo se borrará ningún archivo de audio de tu dispositivo.",
                 )
             },
             confirmButton = {

@@ -337,16 +337,19 @@ private suspend fun shareInstalledApk(context: Context) {
             directory
                 .listFiles()
                 ?.filter {
-                    (it.name.startsWith("elegant-") || it.name.startsWith("metrospot-") || it.name.startsWith("metrolist-")) &&
+                    (it.name.startsWith("G-Flow-") || it.name.startsWith("elegant-") || it.name.startsWith("metrospot-") || it.name.startsWith("metrolist-")) &&
                         now - it.lastModified() > APK_SHARE_CACHE_MAX_AGE_MS
                 }
                 ?.forEach(File::delete)
-            val destination = File.createTempFile("elegant-", ".apk", directory)
+            // Quien lo recibe ve este nombre. Se copia aparte y se renombra para no cortar un envío en curso.
+            val destination = File(directory, "G-Flow-${AppUpdateManager.currentVersion}.apk")
+            val partial = File.createTempFile("G-Flow-", ".tmp", directory)
             try {
-                sourceApk.copyTo(destination, overwrite = true)
+                sourceApk.copyTo(partial, overwrite = true)
+                check(partial.renameTo(destination)) { "Could not prepare the APK" }
                 FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", destination)
             } catch (error: Exception) {
-                destination.delete()
+                partial.delete()
                 throw error
             }
         }
