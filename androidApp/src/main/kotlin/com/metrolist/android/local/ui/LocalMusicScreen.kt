@@ -13,6 +13,7 @@
 package com.metrolist.android.local.ui
 
 import androidx.compose.material3.Card
+import androidx.compose.runtime.LaunchedEffect
 import com.metrolist.shared.ui.motion.Motion
 import android.Manifest
 import android.content.Intent
@@ -153,6 +154,7 @@ import com.metrolist.shared.generated.resources.play_next
 import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.utils.formatDuration
 import org.jetbrains.compose.resources.stringResource
 import org.koin.androidx.compose.koinViewModel
@@ -220,7 +222,13 @@ fun LocalMusicScreen(
             }
         }
 
-    BackHandler(enabled = selectedFolder != null || selectedAlbum != null || selectedArtist != null) {
+    // G-Flow: oculta no atiende el gesto atrás; al volver revisa si ya hay permiso.
+    val rootActive = LocalRootContentActive.current
+    LaunchedEffect(rootActive) {
+        if (rootActive) hasPermission = LocalMusicViewModel.hasStoragePermission(context)
+    }
+
+    BackHandler(enabled = rootActive && (selectedFolder != null || selectedAlbum != null || selectedArtist != null)) {
         when {
             selectedFolder != null -> viewModel.selectFolder(null)
             selectedAlbum != null -> viewModel.selectAlbum(null)
@@ -735,6 +743,19 @@ private fun PlayingBarsIndicator(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
+    // G-Flow: quietas en pausa o con la pestaña oculta; así no gastan cuadros sin que se vean.
+    if (isPlaying && LocalRootContentActive.current) {
+        BarrasEnMovimiento(color, modifier)
+    } else {
+        Barras(listOf(0.35f, 0.35f, 0.35f), color, modifier)
+    }
+}
+
+@Composable
+private fun BarrasEnMovimiento(
+    color: Color,
+    modifier: Modifier,
+) {
     val transition = rememberInfiniteTransition(label = "bars")
     val bar1 by transition.animateFloat(
         initialValue = 0.3f,
@@ -755,13 +776,21 @@ private fun PlayingBarsIndicator(
         label = "b3",
     )
 
+    Barras(listOf(bar1, bar2, bar3), color, modifier)
+}
+
+@Composable
+private fun Barras(
+    alturas: List<Float>,
+    color: Color,
+    modifier: Modifier,
+) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        listOf(bar1, bar2, bar3).forEach { frac ->
-            val h = if (isPlaying) frac else 0.35f
+        alturas.forEach { h ->
             Box(
                 modifier =
                     Modifier

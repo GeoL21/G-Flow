@@ -514,6 +514,8 @@ fun MetrolistApp(
                 )
             }
 
+        RitmoAccesibilidad()
+
         val currentRoute = navigationState.backStacks[navigationState.topLevelRoute]?.last()
         val startupPresentation = LocalStartupPresentation.current
         SideEffect { startupPresentation?.homeRequired = currentRoute == Screen.Home }
@@ -1747,10 +1749,15 @@ fun MetrolistApp(
                                                                     navigator.navigate(target)
                                                                 }
                                                             }
+                                                            // G-Flow: pestañas vivas. Volver a la pestaña de inicio ya no es un cambio de escena.
+                                                            com.metrolist.shared.ui.navigation.NavigationBackHandler(
+                                                                enabled = navigator.canGoBack && navigationState.currentRoute == navigationState.topLevelRoute,
+                                                            ) { onBack() }
+                                                            val pestanas = rememberEntradaPestanas(navigationState, navEntryProvider)
                                                             val sceneState =
                                                                 rememberSceneState(
                                                                     entries =
-                                                                        navigationState.toEntries(navEntryProvider) {
+                                                                        navigationState.toEntries(navEntryProvider, pestanas) {
                                                                             listOf(rememberDetailViewModelNavEntryDecorator())
                                                                         },
                                                                     sceneStrategies = remember { listOf(DialogSceneStrategy()) },
@@ -1789,11 +1796,11 @@ fun MetrolistApp(
                                                                     val source =
                                                                         initialState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
+                                                                        ) as? Screen ?: navigationState.topLevelRoute
                                                                     val destination =
                                                                         targetState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
+                                                                        ) as? Screen ?: navigationState.topLevelRoute
                                                                     if (navigationState.containers.change?.isTabSwitch == true) {
                                                                         navigationMotion.tabTransition()
                                                                     } else {
@@ -1807,11 +1814,11 @@ fun MetrolistApp(
                                                                     val source =
                                                                         targetState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
+                                                                        ) as? Screen ?: navigationState.topLevelRoute
                                                                     val destination =
                                                                         initialState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
+                                                                        ) as? Screen ?: navigationState.topLevelRoute
                                                                     if (navigationState.containers.change?.isTabSwitch == true) {
                                                                         navigationMotion.tabTransition()
                                                                     } else {
@@ -1826,11 +1833,11 @@ fun MetrolistApp(
                                                                     val source =
                                                                         targetState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
+                                                                        ) as? Screen ?: navigationState.topLevelRoute
                                                                     val destination =
                                                                         initialState.entries.lastOrNull()?.metadata?.get(
                                                                             NAVIGATION_ROUTE_METADATA_KEY,
-                                                                        ) as? Screen
+                                                                        ) as? Screen ?: navigationState.topLevelRoute
                                                                     navigationMotion.predictiveBackTransition(
                                                                         navigationState.containers.pagePattern(source, destination),
                                                                         navigationState.containers.pageOrigin(destination),

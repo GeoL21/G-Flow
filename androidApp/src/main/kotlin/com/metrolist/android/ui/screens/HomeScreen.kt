@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -186,7 +187,9 @@ fun HomeScreen(
         !isOffline || item.isAvailableOffline(cachedSongIds)
     }
 
-    val listState = rememberLazyListState()
+    // G-Flow: prepara una pantalla de secciones por delante y conserva media por detrás, repartido en
+    // los ratos libres de cada cuadro, para que ninguna se arme justo al aparecer.
+    val listState = rememberLazyListState(cacheWindow = remember { LazyLayoutCacheWindow(1f, 0.5f, true) })
 
     var lastScrollToTopEvent by rememberSaveable { mutableLongStateOf(-1L) }
     LaunchedEffect(scrollToTopEvents) {

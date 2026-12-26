@@ -260,6 +260,7 @@ val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator p
 @Composable
 fun NavigationState.toEntries(
     entryProvider: (NavKey) -> NavEntry<NavKey>,
+    pestanas: NavEntry<NavKey>? = null,
     entryDecorators: @Composable () -> List<NavEntryDecorator<NavKey>> = { emptyList() },
 ): List<NavEntry<NavKey>> {
     val decoratedEntries =
@@ -273,5 +274,7 @@ fun NavigationState.toEntries(
             }
         }
 
+    // G-Flow: todas las pestañas comparten una entrada; encima solo van los detalles de la pestaña actual.
+    if (pestanas != null) return listOf(pestanas) + decoratedEntries[topLevelRoute].orEmpty().drop(1)
     return stacksInUse.flatMap { decoratedEntries[it].orEmpty() }
 }

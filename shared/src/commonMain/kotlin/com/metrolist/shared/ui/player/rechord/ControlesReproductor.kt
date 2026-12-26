@@ -73,6 +73,7 @@ import com.metrolist.shared.generated.resources.volume
 import com.metrolist.shared.ui.components.sliders.OndaSeekBar
 import com.metrolist.shared.ui.components.sliders.SeekBarMark
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.ui.menu.MediaDownloadState
 import com.metrolist.shared.ui.motion.Motion
 import org.jetbrains.compose.resources.stringResource
@@ -208,9 +209,10 @@ internal fun BotonRedondo(
     alTocar: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = paleta.surfaceButton,
+    colorIcono: Color = paleta.accent,
 ) {
     BotonReproductor(descripcion, color, alTocar, modifier.size(46.dp)) {
-        Icon(icono, contentDescription = null, tint = paleta.accent, modifier = Modifier.size(24.dp))
+        Icon(icono, contentDescription = null, tint = colorIcono, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -244,18 +246,19 @@ internal fun BotonMeGusta(
     )
 }
 
-/** Descargar la canción. Mientras baja lleva un aro que gira; al terminar queda la marca de lista. */
+/** Descargar la canción. Mientras baja lleva un aro que gira; al terminar queda un check verde. */
 @Composable
 internal fun BotonDescarga(
     datos: DatosReproductor,
     acciones: AccionesReproductor,
 ) {
     val estado = datos.descarga ?: return
+    val descargada = estado == MediaDownloadState.DOWNLOADED
     Box(contentAlignment = Alignment.Center) {
         BotonRedondo(
             icono =
-                if (estado == MediaDownloadState.DOWNLOADED) {
-                    MetrolistIcons.Outlined.OfflinePin
+                if (descargada) {
+                    MetrolistIcons.Filled.Check
                 } else {
                     MetrolistIcons.Outlined.Download
                 },
@@ -269,6 +272,7 @@ internal fun BotonDescarga(
                 ),
             paleta = datos.paleta,
             alTocar = acciones.descargar,
+            colorIcono = if (descargada) SongStatusIcons.DownloadedGreen else datos.paleta.accent,
         )
         if (estado == MediaDownloadState.DOWNLOADING && datos.visible) {
             CircularProgressIndicator(

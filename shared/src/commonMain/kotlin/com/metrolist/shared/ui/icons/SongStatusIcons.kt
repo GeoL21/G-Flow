@@ -44,6 +44,9 @@ object SongStatusIcons {
         )
     }
 
+    /** Verde de "descargada", igual en las listas y en el reproductor. Se lee sobre claro y oscuro. */
+    val DownloadedGreen = Color(0xFF3E9B5F)
+
     val Downloaded: ImageVector by lazy {
         ImageVector
             .Builder(
@@ -56,16 +59,9 @@ object SongStatusIcons {
                 addPath(
                     pathData =
                         PathParser()
-                            .parsePathString("M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2z")
+                            .parsePathString("M9.5,18.4 3.4,12.3l1.9,-1.9 4.2,4.2 9.2,-9.2 1.9,1.9z")
                             .toNodes(),
-                    fill = SolidColor(Color(0xFF1DB954)),
-                )
-                addPath(
-                    pathData =
-                        PathParser()
-                            .parsePathString("M13,6.5h-2v6.5H8l4,5 4,-5h-3V6.5z")
-                            .toNodes(),
-                    fill = SolidColor(Color(0xFF121212)),
+                    fill = SolidColor(DownloadedGreen),
                 )
             }.build()
     }

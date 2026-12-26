@@ -18,6 +18,7 @@ package com.metrolist.android.ui.screens
 
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.isImeVisible
+import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import kotlinx.coroutines.delay
 import android.app.Activity
 import android.content.ClipData
@@ -190,6 +191,8 @@ fun SearchScreen(
     val artistLinkText = stringResource(Res.string.artist_link)
     val playlistLinkText = stringResource(Res.string.playlist_link)
 
+    // G-Flow: la pestaña sigue armada al salir de ella; lo que antes pasaba al cerrarla pasa al ocultarla.
+    val rootActive = LocalRootContentActive.current
     val searchUiState by searchViewModel.shared.uiState.collectAsState()
     val query = searchUiState.query
     val isQuerySubmitted = searchUiState.isQuerySubmitted
@@ -198,8 +201,8 @@ fun SearchScreen(
     LaunchedEffect(isQuerySubmitted) { if (isQuerySubmitted) isResultsPage = true }
     val selectedFilterState = searchUiState.selectedFilter
 
-    LaunchedEffect(isResultsPage) {
-        onSearchResultsVisible(isResultsPage)
+    LaunchedEffect(isResultsPage, rootActive) {
+        if (rootActive) onSearchResultsVisible(isResultsPage)
     }
 
     val playerConnection = LocalPlayerConnection.current
@@ -280,7 +283,8 @@ fun SearchScreen(
         focusManager.clearFocus(force = true)
     }
 
-    DisposableEffect(searchViewModel, context) {
+    DisposableEffect(searchViewModel, context, rootActive) {
+        if (!rootActive) return@DisposableEffect onDispose { }
         onDispose {
             if (context.findActivity()?.isChangingConfigurations != true) {
                 searchViewModel.hasRequestedInitialFocus = false
@@ -316,8 +320,8 @@ fun SearchScreen(
         searchViewModel.shared.resetSearch()
     }
 
-    LaunchedEffect(Unit) {
-        searchViewModel.shared.refreshSearchHistory()
+    LaunchedEffect(rootActive) {
+        if (rootActive) searchViewModel.shared.refreshSearchHistory()
     }
 
     val routeYouTubeUrl: (String) -> Boolean = { text ->
@@ -414,7 +418,8 @@ fun SearchScreen(
         if (initialQuery != null) onInitialQueryConsumed()
     }
 
-    LaunchedEffect(isQuerySubmitted, initialQuery, isTv, isPlayerExpanded) {
+    LaunchedEffect(isQuerySubmitted, initialQuery, isTv, isPlayerExpanded, rootActive) {
+        if (!rootActive) return@LaunchedEffect
         if (isTv || isPlayerExpanded) {
             keyboardController?.hide()
         } else if (!isQuerySubmitted && initialQuery.isNullOrBlank()) {
