@@ -24,7 +24,7 @@
     </tr>
     <tr>
       <td align="center"><img src="assets/gflow/musica-local.png" alt="Música local" width="240" /><br /><sub><strong>Música local</strong></sub></td>
-      <td align="center"><img src="assets/gflow/estilo.png" alt="Otro estilo de reproductor" width="240" /><br /><sub><strong>Estilos de reproductor</strong></sub></td>
+      <td align="center"><img src="assets/gflow/estilo.png" alt="Reproductor Carátula total" width="240" /><br /><sub><strong>Carátula total</strong> · uno de los estilos del reproductor</sub></td>
       <td align="center"><img src="assets/gflow/ecualizador.png" alt="Ecualizador" width="240" /><br /><sub><strong>Ecualizador</strong></sub></td>
     </tr>
   </table>
@@ -46,7 +46,8 @@ Descarga el APK desde **[Releases](https://github.com/GeoL21/G-Flow/releases/lat
 - **120 Hz de verdad:** el reproductor pide la frecuencia alta solo mientras hay movimiento y la deja bajar en reposo para ahorrar batería.
 - **Reproductor de vinilo:** el disco toma el color de la portada, gira con inercia y se puede rayar con el dedo como un DJ.
 - **Barra de avance en onda** que se aplana al pausar.
-- **Varios estilos de reproductor:** vinilo, disco ilustrado y póster con letras sincronizadas.
+- **Varios estilos de reproductor:** Carátula total, Póster con arco (con letras sincronizadas), Pixel expresivo y Vinilo. Se cambian desde el botón de paleta.
+- **Tus descargas a la vista:** se guardan en `Música/G-Flow` y se marcan con un check verde.
 - **Todo en una app:** streaming, descargas sin conexión, radio en vivo, música local, letras sincronizadas y ecualizador.
 - **Sin anuncios.**
 
