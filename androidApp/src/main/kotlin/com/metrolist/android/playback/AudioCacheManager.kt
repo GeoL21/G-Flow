@@ -7,6 +7,7 @@
 package com.metrolist.android.playback
 
 import android.annotation.SuppressLint
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.media.MediaScannerConnection
@@ -752,6 +753,46 @@ class AudioCacheManager(
             database.dao().updateCachedInfo(songId, kind == KIND_CACHE)
         }
     }
+
+    /**
+     * Pasa las descargas de la carpeta antigua a Música/G-Flow. Solo cambia la carpeta: el archivo no se
+     * copia y conserva su dirección, así que la biblioteca no se entera. Si uno falla, sigue sonando
+     * desde donde estaba y se reintenta al volver a abrir la app. Antes de Android 10 lo hace
+     * [migrateDownloadsToConfiguredLocation].
+     */
+    suspend fun moveDownloadsToAppFolder() =
+        withContext(Dispatchers.IO) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@withContext
+            val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+            val ids =
+                context.contentResolver
+                    .query(
+                        collection,
+                        arrayOf(MediaStore.Audio.Media._ID),
+                        "${MediaStore.Audio.Media.RELATIVE_PATH} = ? AND ${MediaStore.Audio.Media.OWNER_PACKAGE_NAME} = ?",
+                        arrayOf("${Environment.DIRECTORY_MUSIC}/$OLD_SHARED_DOWNLOAD_RELATIVE_DIR/", context.packageName),
+                        null,
+                    )?.use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) } }
+                    .orEmpty()
+            if (ids.isEmpty()) return@withContext
+            storageLock.all {
+                val target =
+                    ContentValues().apply {
+                        put(MediaStore.Audio.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MUSIC}/$SHARED_DOWNLOAD_RELATIVE_DIR")
+                    }
+                ids.forEach { id ->
+                    try {
+                        context.contentResolver.update(ContentUris.withAppendedId(collection, id), target, null, null)
+                    } catch (error: Exception) {
+                        Timber.tag(TAG).w(error, "Could not move download id=%d to the app folder", id)
+                    }
+                }
+            }
+            // delete() solo quita carpetas vacías; si queda algo dentro, no hace nada.
+            val oldDirectory =
+                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), OLD_SHARED_DOWNLOAD_RELATIVE_DIR)
+            if (oldDirectory.delete()) oldDirectory.parentFile?.delete()
+        }
 
     suspend fun migrateDownloadsToConfiguredLocation() =
         withContext(Dispatchers.IO) {
@@ -1697,7 +1738,10 @@ class AudioCacheManager(
                 }
             }.getOrDefault(uriString)
 
-        private const val SHARED_DOWNLOAD_RELATIVE_DIR = "Metrolist/Downloads"
+        private const val SHARED_DOWNLOAD_RELATIVE_DIR = "G-Flow"
+
+        /** Carpeta de las descargas hasta G-Flow 1.0.4. */
+        private const val OLD_SHARED_DOWNLOAD_RELATIVE_DIR = "Metrolist/Downloads"
         private const val DOWNLOAD_BUFFER_BYTES = 128 * 1024
         private const val MIN_RANGE_CHUNK_BYTES = 1024 * 1024L
         private const val MIN_RANGE_THRESHOLD_BYTES = 1_536 * 1024L

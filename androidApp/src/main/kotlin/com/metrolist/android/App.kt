@@ -389,6 +389,9 @@ class App :
                 }
         }
         get<CoroutineScope>().launch {
+            get<AudioCacheManager>().moveDownloadsToAppFolder()
+        }
+        get<CoroutineScope>().launch {
             val settings = Settings.shared
             val location = Json.encodeToString(listOf(settings.audioCacheLocation, settings.downloadLocation, settings.customDownloadPath))
             val now = System.currentTimeMillis()
