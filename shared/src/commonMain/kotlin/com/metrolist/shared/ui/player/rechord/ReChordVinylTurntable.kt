@@ -14,17 +14,9 @@ import kotlin.math.pow
 import kotlin.math.abs
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,6 +24,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -62,17 +56,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.images.AsyncImage
 import kotlin.math.PI
+import kotlin.math.acos
 import kotlin.math.atan2
+import kotlin.math.sqrt
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -97,7 +87,8 @@ fun ReChordVinylTurntable(
     modifier: Modifier = Modifier,
     artworkColor: Color = Color.Unspecified,
     studioConfig: VinylStudioConfig = VinylStudioConfig(),
-    currentProgress: Float = 0f,
+    progress: () -> Float = { 0f },
+    isVisible: Boolean = true,
     onScrub: ((Float) -> Unit)? = null,
 ) {
     val discColors = remember(finish, artworkColor) { finish.colorsFor(artworkColor) }
@@ -105,7 +96,8 @@ fun ReChordVinylTurntable(
     // resorte Smooth hasta las RPM de Vinyl Studio; al pausar frena con inercia (0.998 por ms);
     // al soltar un scratch conserva la velocidad del dedo y vuelve sola a su giro.
     var rotationDegrees by remember { mutableFloatStateOf(0f) }
-    val targetSpeed = if (isPlaying) studioConfig.rpm.degreesPerSecond else 0f
+    // Si el reproductor no se ve, el disco se detiene y no se piden cuadros.
+    val targetSpeed = if (isPlaying && isVisible) studioConfig.rpm.degreesPerSecond else 0f
     val latestTargetSpeed by rememberUpdatedState(targetSpeed)
     var spinSpeed by remember { mutableFloatStateOf(targetSpeed) }
     var spinAccel by remember { mutableFloatStateOf(0f) }
@@ -154,7 +146,7 @@ fun ReChordVinylTurntable(
 
     val density = LocalDensity.current
 
-    val latestProgress by rememberUpdatedState(currentProgress)
+    val latestProgress by rememberUpdatedState(progress)
     val latestOnScrub by rememberUpdatedState(onScrub)
     // Centro del disco para el gesto; se guarda sin estado para no recomponer al medir.
     val discCenterRef = remember { arrayOf(Offset.Zero) }
@@ -165,13 +157,13 @@ fun ReChordVinylTurntable(
             .then(
                 if (onScrub != null) {
                     Modifier.pointerInput(Unit) {
-                        var dragProgress = latestProgress
+                        var dragProgress = latestProgress()
                         var lastAngle = 0f
                         var lastTime = 0L
                         var velocity = 0f
                         detectHorizontalDragGestures(
                             onDragStart = { offset ->
-                                dragProgress = latestProgress
+                                dragProgress = latestProgress()
                                 scratching = true
                                 spinAccel = 0f
                                 lastAngle = angleAround(offset, discCenterRef[0])
@@ -216,60 +208,51 @@ fun ReChordVinylTurntable(
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
 
-        // Large disc sized to feel dramatic & bleed slightly past the left edge
-        val discDiameterPx = minOf(widthPx * 1.18f, heightPx * 0.98f)
+        // G-Flow: el disco ocupa casi todo el alto libre y se sale un 27 % por la izquierda.
+        val discDiameterPx = minOf(widthPx * 1.20f, heightPx * 0.94f)
         val discRadiusPx = discDiameterPx / 2f
-        val discCenterX = discRadiusPx * 0.44f
-        val discCenterY = heightPx * 0.49f
+        val discCenterX = discRadiusPx - discDiameterPx * 0.27f
+        val discCenterY = discRadiusPx + minOf(with(density) { 12.dp.toPx() }, heightPx - discDiameterPx)
         discCenterRef[0] = Offset(discCenterX, discCenterY)
 
-        // Compute exact tonearm geometry so the stylus lands right on the playable vinyl grooves
-        val pivotX = widthPx * 0.885f
-        val pivotY = heightPx * 0.135f
-        val grooveTargetX = discCenterX + discRadiusPx * 0.76f
-        val grooveTargetY = discCenterY + discRadiusPx * 0.20f
-        val armDx = (pivotX - grooveTargetX).coerceAtLeast(1f)
-        val armDy = (grooveTargetY - pivotY).coerceAtLeast(1f)
-        val targetArmLengthPx = hypot(armDx.toDouble(), armDy.toDouble()).toFloat() * 0.93f
-        val playingAngle = Math.toDegrees(atan2(armDx.toDouble(), armDy.toDouble())).toFloat() + 2f
-
-        val tonearmAngle by animateFloatAsState(
-            targetValue = if (isPlaying) playingAngle else -8f,
-            animationSpec = Motion.smooth(),
-            label = "tonearmAngle",
+        val pivot = with(density) { Offset(widthPx - 41.dp.toPx(), 44.dp.toPx()) }
+        val arm = remember(pivot, discDiameterPx, discCenterX, discCenterY) {
+            TonearmGeometry(pivot, Offset(discCenterX, discCenterY), discDiameterPx)
+        }
+        // La aguja va del borde hacia el centro con la canción y sale del disco en pausa. El avance
+        // se redondea a 0.5 % para que el resorte descanse entre un paso y otro.
+        val stylusRadius by remember(isPlaying) {
+            derivedStateOf {
+                if (isPlaying) {
+                    STYLUS_START - STYLUS_TRAVEL * (latestProgress().coerceIn(0f, 1f) * 200f).roundToInt() / 200f
+                } else {
+                    STYLUS_PARKED
+                }
+            }
+        }
+        val stylus = animateFloatAsState(
+            targetValue = stylusRadius,
+            animationSpec = Motion.smooth(STYLUS_THRESHOLD),
+            visibilityThreshold = STYLUS_THRESHOLD,
+            label = "aguja",
         )
 
         val discSizeDp = with(density) { discDiameterPx.toDp() }
         val labelFactor = if (isPictureDisc) 0.96f else studioConfig.labelScale.coerceIn(0.38f, 0.72f)
         val centerLabelDiameterDp = with(density) { (discDiameterPx * labelFactor).toDp() }
 
-        // Subtle Vinyl Studio RPM badge anchored top-right
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 18.dp, top = 12.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Color.Black.copy(alpha = 0.42f))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        ) {
-            Text(
-                text = "${studioConfig.rpm.shortLabel} RPM",
-                color = Color.White.copy(alpha = 0.80f),
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-
         // Spinning Vinyl Container
         Box(
             modifier = Modifier
-                .size(discSizeDp)
+                // El disco es más ancho que la pantalla: sin esto se encoge hasta caber.
+                .wrapContentSize(Alignment.TopStart, unbounded = true)
                 .offset {
                     IntOffset(
                         x = (discCenterX - discRadiusPx).roundToInt(),
                         y = (discCenterY - discRadiusPx).roundToInt(),
                     )
                 }
+                .size(discSizeDp)
                 .graphicsLayer {
                     scaleX = discScale
                     scaleY = discScale
@@ -387,10 +370,52 @@ fun ReChordVinylTurntable(
             }
         }
 
-        // Articulated Metallic Tonearm (top-right corner)
+        // Brazo: la base queda quieta y el tubo es una capa que solo se gira.
         Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-            drawTonearm(angleDegrees = tonearmAngle, armLengthPx = targetArmLengthPx)
+            drawTonearmBase(pivot)
         }
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    transformOrigin = TransformOrigin(pivot.x / size.width, pivot.y / size.height)
+                    rotationZ = arm.rotationFor(stylus.value * discDiameterPx)
+                    compositingStrategy = CompositingStrategy.Offscreen
+                },
+        ) {
+            drawTonearm(pivot, arm.tubeLength)
+        }
+    }
+}
+
+private const val STYLUS_START = 0.44f // radio de la aguja al empezar, en diámetros del disco
+private const val STYLUS_TRAVEL = 0.12f
+private const val STYLUS_PARKED = 0.535f
+private const val STYLUS_THRESHOLD = 0.0005f
+
+// Punta de la cápsula respecto al final del tubo, tal como la dibuja drawTonearm.
+private const val HEADSHELL_X = -42.5f
+private const val HEADSHELL_Y = 50.7f
+private const val TUBE_NECK = 0.94f
+
+/** Largo del brazo y giro que lleva la aguja a una distancia dada del centro del disco. */
+private class TonearmGeometry(
+    pivot: Offset,
+    discCenter: Offset,
+    discDiameter: Float,
+) {
+    private val centerDistance = (discCenter - pivot).getDistance()
+    private val reach = (centerDistance - discDiameter * 0.24f).coerceAtLeast(HEADSHELL_Y * 2f)
+    private val drop = sqrt(reach * reach - HEADSHELL_X * HEADSHELL_X)
+    private val centerAngle = atan2(discCenter.y - pivot.y, discCenter.x - pivot.x)
+    private val restAngle = atan2(drop, HEADSHELL_X)
+    val tubeLength = (drop - HEADSHELL_Y) / TUBE_NECK
+
+    fun rotationFor(stylusRadius: Float): Float {
+        val cosine =
+            (centerDistance * centerDistance + reach * reach - stylusRadius * stylusRadius) / (2f * centerDistance * reach)
+        val opening = acos(cosine.coerceIn(-1f, 1f))
+        return (centerAngle - opening - restAngle) * 180f / PI.toFloat()
     }
 }
 
@@ -501,13 +526,7 @@ private fun DrawScope.drawCenterSpindle(outerColor: Color) {
     drawCircle(color = Color(0xFF424248), radius = 2.5f, center = center)
 }
 
-private fun DrawScope.drawTonearm(
-    angleDegrees: Float,
-    armLengthPx: Float = size.height * 0.72f,
-) {
-    val pivot = Offset(x = size.width * 0.885f, y = size.height * 0.135f)
-    val armLength = armLengthPx
-
+private fun DrawScope.drawTonearmBase(pivot: Offset) {
     // Base mounting plinth (stationary dark rounded housing)
     drawRoundRect(
         color = Color(0xFF14151A).copy(alpha = 0.92f),
@@ -537,111 +556,115 @@ private fun DrawScope.drawTonearm(
         center = Offset(pivot.x + 32f, pivot.y + 52f),
     )
 
-    // Rotating tonearm assembly around pivot
-    rotate(degrees = angleDegrees, pivot = pivot) {
-        // Soft shadow cast below arm
-        val armEnd = Offset(pivot.x - armLength * 0.04f, pivot.y + armLength)
-        drawLine(
-            color = Color.Black.copy(alpha = 0.42f),
-            start = pivot + Offset(6f, 10f),
-            end = armEnd + Offset(8f, 14f),
-            strokeWidth = 10f,
-            cap = StrokeCap.Round,
-        )
+}
 
-        // Counterweight cylinder behind pivot
-        drawRoundRect(
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color(0xFF8A8E96), Color(0xFFE8ECF2), Color(0xFF6B6F76)),
-                startX = pivot.x - 16f,
-                endX = pivot.x + 16f,
-            ),
-            topLeft = Offset(pivot.x - 16f, pivot.y - 68f),
-            size = Size(32f, 36f),
-            cornerRadius = CornerRadius(6f, 6f),
-        )
+/** Brazo colgando recto desde [pivot]; quien lo llama gira la capa. */
+private fun DrawScope.drawTonearm(
+    pivot: Offset,
+    armLength: Float,
+) {
+    // Soft shadow cast below arm
+    val armEnd = Offset(pivot.x - armLength * 0.04f, pivot.y + armLength)
+    drawLine(
+        color = Color.Black.copy(alpha = 0.42f),
+        start = pivot + Offset(6f, 10f),
+        end = armEnd + Offset(8f, 14f),
+        strokeWidth = 10f,
+        cap = StrokeCap.Round,
+    )
 
-        // Brushed metallic arm tube with realistic gentle bend toward headshell
-        val armPath = Path().apply {
-            moveTo(pivot.x, pivot.y - 34f)
-            lineTo(pivot.x, pivot.y + armLength * 0.78f)
-            quadraticTo(
-                pivot.x,
-                pivot.y + armLength * 0.87f,
-                pivot.x - 24f,
-                pivot.y + armLength * 0.94f,
-            )
-        }
-        // Tube outer edge shadow
-        drawPath(
-            path = armPath,
-            color = Color(0xFF565A62),
-            style = Stroke(width = 11f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-        // Tube silver core highlight
-        drawPath(
-            path = armPath,
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color(0xFFB4B9C2), Color(0xFFF4F6F9), Color(0xFF8D929A)),
-            ),
-            style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
+    // Counterweight cylinder behind pivot
+    drawRoundRect(
+        brush = Brush.horizontalGradient(
+            colors = listOf(Color(0xFF8A8E96), Color(0xFFE8ECF2), Color(0xFF6B6F76)),
+            startX = pivot.x - 16f,
+            endX = pivot.x + 16f,
+        ),
+        topLeft = Offset(pivot.x - 16f, pivot.y - 68f),
+        size = Size(32f, 36f),
+        cornerRadius = CornerRadius(6f, 6f),
+    )
 
-        // Collar ring joining tube to headshell
-        val neckCenter = Offset(pivot.x - 24f, pivot.y + armLength * 0.94f)
-        rotate(degrees = 20f, pivot = neckCenter) {
-            // Black metallic headshell
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(Color(0xFF282A30), Color(0xFF101114)),
-                    startY = neckCenter.y,
-                    endY = neckCenter.y + 62f,
-                ),
-                topLeft = Offset(neckCenter.x - 14f, neckCenter.y - 2f),
-                size = Size(28f, 56f),
-                cornerRadius = CornerRadius(6f, 6f),
-            )
-            // White stylus mounting screws
-            drawCircle(
-                color = Color(0xFFE0E2E6),
-                radius = 2.6f,
-                center = Offset(neckCenter.x - 5.5f, neckCenter.y + 18f),
-            )
-            drawCircle(
-                color = Color(0xFFE0E2E6),
-                radius = 2.6f,
-                center = Offset(neckCenter.x + 5.5f, neckCenter.y + 18f),
-            )
-            // Curved finger-lift hook
-            drawLine(
-                color = Color(0xFFD8DCE2),
-                start = Offset(neckCenter.x - 14f, neckCenter.y + 38f),
-                end = Offset(neckCenter.x - 32f, neckCenter.y + 54f),
-                strokeWidth = 3f,
-                cap = StrokeCap.Round,
-            )
-        }
-
-        // Gimbal pivot housing (top cap)
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFE8ECF2), Color(0xFF9EA4AE), Color(0xFF60656E)),
-                start = Offset(pivot.x - 22f, pivot.y - 26f),
-                end = Offset(pivot.x + 22f, pivot.y + 26f),
-            ),
-            topLeft = Offset(pivot.x - 22f, pivot.y - 24f),
-            size = Size(44f, 48f),
-            cornerRadius = CornerRadius(12f, 12f),
-        )
-        drawCircle(
-            color = Color(0xFF3E424A),
-            radius = 9f,
-            center = pivot,
-        )
-        drawCircle(
-            color = Color(0xFFC8CDD5),
-            radius = 4f,
-            center = pivot,
+    // Brushed metallic arm tube with realistic gentle bend toward headshell
+    val armPath = Path().apply {
+        moveTo(pivot.x, pivot.y - 34f)
+        lineTo(pivot.x, pivot.y + armLength * 0.78f)
+        quadraticTo(
+            pivot.x,
+            pivot.y + armLength * 0.87f,
+            pivot.x - 24f,
+            pivot.y + armLength * 0.94f,
         )
     }
+    // Tube outer edge shadow
+    drawPath(
+        path = armPath,
+        color = Color(0xFF565A62),
+        style = Stroke(width = 11f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+    // Tube silver core highlight
+    drawPath(
+        path = armPath,
+        brush = Brush.horizontalGradient(
+            colors = listOf(Color(0xFFB4B9C2), Color(0xFFF4F6F9), Color(0xFF8D929A)),
+        ),
+        style = Stroke(width = 7f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+    )
+
+    // Collar ring joining tube to headshell
+    val neckCenter = Offset(pivot.x - 24f, pivot.y + armLength * 0.94f)
+    rotate(degrees = 20f, pivot = neckCenter) {
+        // Black metallic headshell
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFF282A30), Color(0xFF101114)),
+                startY = neckCenter.y,
+                endY = neckCenter.y + 62f,
+            ),
+            topLeft = Offset(neckCenter.x - 14f, neckCenter.y - 2f),
+            size = Size(28f, 56f),
+            cornerRadius = CornerRadius(6f, 6f),
+        )
+        // White stylus mounting screws
+        drawCircle(
+            color = Color(0xFFE0E2E6),
+            radius = 2.6f,
+            center = Offset(neckCenter.x - 5.5f, neckCenter.y + 18f),
+        )
+        drawCircle(
+            color = Color(0xFFE0E2E6),
+            radius = 2.6f,
+            center = Offset(neckCenter.x + 5.5f, neckCenter.y + 18f),
+        )
+        // Curved finger-lift hook
+        drawLine(
+            color = Color(0xFFD8DCE2),
+            start = Offset(neckCenter.x - 14f, neckCenter.y + 38f),
+            end = Offset(neckCenter.x - 32f, neckCenter.y + 54f),
+            strokeWidth = 3f,
+            cap = StrokeCap.Round,
+        )
+    }
+
+    // Gimbal pivot housing (top cap)
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colors = listOf(Color(0xFFE8ECF2), Color(0xFF9EA4AE), Color(0xFF60656E)),
+            start = Offset(pivot.x - 22f, pivot.y - 26f),
+            end = Offset(pivot.x + 22f, pivot.y + 26f),
+        ),
+        topLeft = Offset(pivot.x - 22f, pivot.y - 24f),
+        size = Size(44f, 48f),
+        cornerRadius = CornerRadius(12f, 12f),
+    )
+    drawCircle(
+        color = Color(0xFF3E424A),
+        radius = 9f,
+        center = pivot,
+    )
+    drawCircle(
+        color = Color(0xFFC8CDD5),
+        radius = 4f,
+        center = pivot,
+    )
 }

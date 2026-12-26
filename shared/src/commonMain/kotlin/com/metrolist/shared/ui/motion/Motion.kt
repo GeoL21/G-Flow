@@ -43,6 +43,8 @@ object Motion {
     private const val PANEL_K = 322.27f // hoja inferior suave: 0.35 s
     private const val SHEET_DRAG_K = 180.00f // hoja arrastrable (iOS medido)
     private const val SHEET_DRAG_Z = 0.924f
+    private const val ISLAND_EXPAND_K = 246.74f // portada al pausar o cambiar de estilo: 0.40 s, bounce 0.20
+    private const val ISLAND_EXPAND_Z = 0.80f
     private const val CONTEXT_MENU_K = 180.00f // menú contextual (iOS medido)
     private const val CONTEXT_MENU_Z = 0.775f
     private const val ALERT_K = 180.00f // alertas (iOS medido)
@@ -77,6 +79,9 @@ object Motion {
     const val FADE_MS = 150
     const val MENU_EXIT_MS = 200
     const val TOUCH_HIGHLIGHT_MS = 200
+
+    /** Fundido entre el fondo difuminado de una canción y el de la siguiente. */
+    const val BACKDROP_FADE_MS = 600
 
     /** Escalonado de listas: por elemento (pocos) y por fila (cuadrículas grandes). */
     const val STAGGER_ITEM_MS = 60
@@ -122,6 +127,8 @@ object Motion {
 
     fun <T> sheetDrag(visibilityThreshold: T? = null) = resorte(SHEET_DRAG_K, SHEET_DRAG_Z, visibilityThreshold)
 
+    fun <T> islandExpand(visibilityThreshold: T? = null) = resorte(ISLAND_EXPAND_K, ISLAND_EXPAND_Z, visibilityThreshold)
+
     fun <T> contextMenu(visibilityThreshold: T? = null) = resorte(CONTEXT_MENU_K, CONTEXT_MENU_Z, visibilityThreshold)
 
     fun <T> alert(visibilityThreshold: T? = null) = resorte(ALERT_K, ALERT_Z, visibilityThreshold)
@@ -156,6 +163,15 @@ object Motion {
 
             override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = smooth()
         }
+
+    /** El mismo esquema con SheetDrag: para las hojas inferiores del reproductor. */
+    val sheetScheme: MotionScheme =
+        object : MotionScheme by scheme {
+            override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = sheetDrag()
+        }
+
+    /** Fundido del fondo difuminado; con las animaciones apagadas dura [FADE_MS]. */
+    fun <T> backdropFade(): FiniteAnimationSpec<T> = tween(if (reduced) FADE_MS else BACKDROP_FADE_MS, easing = EaseOut)
 }
 
 /** Devuelve el esquema de movimiento de G-Flow y mantiene [Motion.reduced] al día. */

@@ -13,86 +13,94 @@ import com.materialkolor.hct.Hct
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.gflow_finish_amber
+import com.metrolist.shared.generated.resources.gflow_finish_artwork
+import com.metrolist.shared.generated.resources.gflow_finish_black
+import com.metrolist.shared.generated.resources.gflow_finish_crimson
+import com.metrolist.shared.generated.resources.gflow_finish_gold
+import com.metrolist.shared.generated.resources.gflow_finish_violet
+import com.metrolist.shared.generated.resources.gflow_style_art_disc
+import com.metrolist.shared.generated.resources.gflow_style_classic
+import com.metrolist.shared.generated.resources.gflow_style_cover
+import com.metrolist.shared.generated.resources.gflow_style_pixel
+import com.metrolist.shared.generated.resources.gflow_style_poster
+import com.metrolist.shared.generated.resources.gflow_style_vinyl
+import org.jetbrains.compose.resources.StringResource
+import kotlin.math.abs
 
 /**
- * Available Now Playing visual skins ported from ReChord's aesthetic.
+ * Estilos del reproductor. El ajuste guarda la posición en la lista: los estilos nuevos van al
+ * final y los que ya existen no se mueven.
  */
 enum class MetroChordPlayerSkin(
-    val displayName: String,
-    val shortLabel: String,
+    val label: StringResource,
 ) {
-    /** Classic Elegant Expressive Now Playing */
-    DEFAULT("Clásico", "Default"),
+    /** Portada de borde a borde que se desvanece en el fondo difuminado (predeterminado). */
+    COVER(Res.string.gflow_style_cover),
 
-    /** Gold/Obsidian spinning vinyl record with center artwork label & metallic tonearm */
-    VINYL("Vinilo Clásico", "Vinyl"),
+    /** Portada arriba, progreso en arco y letra sincronizada. */
+    POSTER(Res.string.gflow_style_poster),
 
-    /** Edge-to-edge picture-disc vinyl with subtle translucent grooves & metallic tonearm */
-    PICTURE_DISC("Disco de Arte", "Picture Disc"),
+    /** Portada cuadrada, barra ondulada y controles anchos. */
+    PIXEL(Res.string.gflow_style_pixel),
 
-    /** Curved-arc full-bleed cover art, curved seekbar & glowing word-by-word lyrics */
-    POSTER("Póster Letras", "Poster"),
+    /** Disco con la carátula en el centro y brazo. */
+    VINYL(Res.string.gflow_style_vinyl),
+
+    /** Disco con la carátula de borde a borde. */
+    PICTURE_DISC(Res.string.gflow_style_art_disc),
+
+    /** Reproductor Material de Elegant. */
+    DEFAULT(Res.string.gflow_style_classic),
     ;
 
-    fun next(): MetroChordPlayerSkin =
-        when (this) {
-            DEFAULT -> VINYL
-            VINYL -> PICTURE_DISC
-            PICTURE_DISC -> POSTER
-            POSTER -> DEFAULT
-        }
-
-    fun nextReChord(): MetroChordPlayerSkin =
-        when (this) {
-            VINYL -> PICTURE_DISC
-            PICTURE_DISC -> POSTER
-            POSTER -> VINYL
-            DEFAULT -> VINYL
-        }
+    val isVinyl: Boolean get() = this == VINYL || this == PICTURE_DISC
 }
 
 /**
  * Vinyl disc surface finish options.
  */
 enum class VinylDiscFinish(
-    val displayName: String,
+    val label: StringResource,
     val baseColor: Color,
     val grooveTint: Color,
     val highlightColor: Color,
 ) {
     /** G-Flow: el disco toma el color de la portada que suena (predeterminado). */
     ARTWORK(
-        displayName = "Color de la portada",
+        label = Res.string.gflow_finish_artwork,
         baseColor = Color(0xFF17171A),
         grooveTint = Color(0xFF0A0A0C),
         highlightColor = Color(0xFF8C8C96),
     ),
     GOLD(
-        displayName = "Oro Metálico",
+        label = Res.string.gflow_finish_gold,
         baseColor = Color(0xFFB59A48),
         grooveTint = Color(0xFF4A3D17),
         highlightColor = Color(0xFFFFF0A8),
     ),
     OBSIDIAN(
-        displayName = "Vinilo Negro",
+        label = Res.string.gflow_finish_black,
         baseColor = Color(0xFF17171A),
         grooveTint = Color(0xFF0A0A0C),
         highlightColor = Color(0xFF8C8C96),
     ),
     CRIMSON(
-        displayName = "Carmesí",
+        label = Res.string.gflow_finish_crimson,
         baseColor = Color(0xFF6B212A),
         grooveTint = Color(0xFF2D0D11),
         highlightColor = Color(0xFFFFB3BC),
     ),
     VIOLET(
-        displayName = "Violeta Neon",
+        label = Res.string.gflow_finish_violet,
         baseColor = Color(0xFF3E2960),
         grooveTint = Color(0xFF1A102B),
         highlightColor = Color(0xFFD9B8FF),
     ),
     AMBER(
-        displayName = "Ámbar Translúcido",
+        label = Res.string.gflow_finish_amber,
         baseColor = Color(0xFF8B5E2A),
         grooveTint = Color(0xFF3B260F),
         highlightColor = Color(0xFFFFDCA8),
@@ -133,52 +141,79 @@ fun VinylDiscFinish.colorsFor(artworkColor: Color): VinylDiscColors {
 }
 
 /**
- * Dynamic palette derived from album artwork to tint the entire ReChord chrome.
+ * Colores del reproductor, sacados de la carátula con luminosidad fija (HSL): así se leen igual con
+ * portadas negras, grises o blancas.
  */
 @Immutable
 data class ReChordPalette(
+    /** Botón principal, íconos y barras. */
+    val accent: Color,
+    /** Texto e íconos sobre [accent]. */
+    val onAccent: Color,
+    /** Títulos y línea activa de la letra. */
+    val onBackground: Color,
+    /** Artista, tiempos y calidad. */
+    val onBackgroundMuted: Color,
+    /** Relleno de los botones secundarios. */
+    val surfaceButton: Color,
+    /** Fondo de las hojas inferiores. */
+    val sheet: Color,
+    /** Fondo sin carátula: de arriba abajo. */
     val backgroundTop: Color,
     val backgroundBottom: Color,
-    val surfaceButton: Color,
-    val accent: Color,
-    val accentSoft: Color,
-    val onBackground: Color,
-    val onBackgroundMuted: Color,
-    val posterTintOverlay: Color,
 ) {
     companion object {
-        /**
-         * G-Flow: el tinte sale de la portada y, sin portada, de [fallbackColor] (el color principal de
-         * la paleta de la app). Ya no se ancla al dorado de Elegant.
-         */
+        private const val MAX_SATURATION = 0.85f
+
+        /** Sin portada, el tinte sale de [fallbackColor] (el color principal de la app). */
         fun fromSeed(
             seedColor: Color,
             fallbackColor: Color,
         ): ReChordPalette {
-            val obsidianBase = Color(0xFF0B0B0E)
-            val safeSeed =
-                if (seedColor == Color.Unspecified || seedColor.alpha < 0.1f) {
-                    fallbackColor
-                } else {
-                    seedColor
-                }
-            val deepBg = lerp(obsidianBase, safeSeed, 0.44f)
-            val bottomBg = lerp(obsidianBase, safeSeed, 0.18f)
-            val buttonFill = lerp(Color(0xFF1A1B20), safeSeed, 0.28f).copy(alpha = 0.86f)
-            val accent = lerp(safeSeed, Color.White, 0.30f)
-            val accentSoft = lerp(safeSeed, Color.White, 0.55f)
+            val seed = if (seedColor == Color.Unspecified || seedColor.alpha < 0.1f) fallbackColor else seedColor
+            val (hue, rawSaturation) = seed.hueAndSaturation()
+            val saturation = rawSaturation.coerceAtMost(MAX_SATURATION)
             return ReChordPalette(
-                backgroundTop = deepBg,
-                backgroundBottom = bottomBg,
-                surfaceButton = buttonFill,
-                accent = accent,
-                accentSoft = accentSoft,
-                onBackground = Color(0xFFF5F5F7),
-                onBackgroundMuted = Color(0xFFF5F5F7).copy(alpha = 0.64f),
-                posterTintOverlay = lerp(Color(0xFF121216), safeSeed, 0.42f),
+                accent = Color.hsl(hue, saturation, 0.84f),
+                onAccent = Color.hsl(hue, saturation, 0.13f),
+                onBackground = Color.hsl(hue, saturation * 0.5f, 0.97f),
+                onBackgroundMuted = Color.hsl(hue, saturation * 0.5f, 0.85f),
+                surfaceButton = Color.White.copy(alpha = BUTTON_ALPHA),
+                sheet = Color.hsl(hue, saturation * 0.35f, 0.13f),
+                backgroundTop = Color.hsl(hue, saturation * 0.5f, 0.15f),
+                backgroundBottom = Color.hsl(hue, saturation * 0.2f, 0.06f),
             )
         }
     }
+}
+
+/** Los botones secundarios son blancos con esta opacidad, sin desenfoque detrás. */
+internal const val BUTTON_ALPHA = 0.15f
+
+/** Matiz (0–360) y saturación (0–1) en HSL. */
+internal fun Color.hueAndSaturation(): Pair<Float, Float> {
+    val max = maxOf(red, green, blue)
+    val min = minOf(red, green, blue)
+    val delta = max - min
+    if (delta < 0.0001f) return 0f to 0f
+    val lightness = (max + min) / 2f
+    val sector =
+        when (max) {
+            red -> ((green - blue) / delta + 6f) % 6f
+            green -> (blue - red) / delta + 2f
+            else -> (red - green) / delta + 4f
+        }
+    return (sector * 60f).coerceIn(0f, 360f) to (delta / (1f - abs(2f * lightness - 1f)).coerceAtLeast(0.0001f)).coerceIn(0f, 1f)
+}
+
+/** Contraste WCAG entre dos colores opacos. */
+internal fun contrastRatio(
+    first: Color,
+    second: Color,
+): Float {
+    val a = first.luminance() + 0.05f
+    val b = second.luminance() + 0.05f
+    return maxOf(a, b) / minOf(a, b)
 }
 
 /**

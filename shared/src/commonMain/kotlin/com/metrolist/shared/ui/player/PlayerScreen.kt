@@ -233,9 +233,13 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.player.rechord.ElegantPlayerHost
-import com.metrolist.shared.ui.player.rechord.ElegantSkinPickerDialog
+import com.metrolist.shared.ui.player.rechord.EstadoStudio
+import com.metrolist.shared.ui.player.rechord.HojaEstilos
+import com.metrolist.shared.ui.player.rechord.HojaSalida
 import com.metrolist.shared.ui.player.rechord.MetroChordPlayerSkin
-import com.metrolist.shared.ui.player.rechord.VinylDiscFinish
+import com.metrolist.shared.ui.player.rechord.ReChordPalette
+import com.metrolist.shared.ui.player.rechord.accionesMenuGFlow
+import com.metrolist.shared.ui.player.rechord.calidadCorta
 import com.metrolist.shared.ui.theme.BrandTheme
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.ui.theme.brandGradientColors
@@ -589,9 +593,26 @@ fun PlayerScreen(
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showLyricsMenu by remember { mutableStateOf(false) }
     var showLyricsOffsetEditor by rememberSaveable(currentSong?.id) { mutableStateOf(false) }
-    var activeElegantSkin by rememberSaveable { mutableStateOf(MetroChordPlayerSkin.VINYL) }
-    var activeVinylFinish by rememberSaveable { mutableStateOf(VinylDiscFinish.ARTWORK) }
+    // G-Flow: el estilo y el acabado viven en los ajustes, así sobreviven a cerrar y reiniciar.
+    val activeElegantSkin = Settings.shared.gflowPlayerSkin
+    val activeVinylFinish = Settings.shared.gflowVinylFinish
+    val elegantStudio = remember { EstadoStudio() }
     var showElegantSkinPicker by remember { mutableStateOf(false) }
+    var showElegantOutput by remember { mutableStateOf(false) }
+    val appPrimary = MaterialTheme.colorScheme.primary
+    var elegantPalette by remember { mutableStateOf(ReChordPalette.fromSeed(Color.Unspecified, appPrimary)) }
+    var elegantArtworkColor by remember { mutableStateOf(appPrimary) }
+    val onElegantVolumeChange: (Float) -> Unit = { requested ->
+        val dac = elegantStudio.studio.dac
+        val cap = if (dac.perDeviceMemoryEnabled) dac.activeSafeCapPercent / 100f else 1f
+        playerConnection?.setVolume(requested.coerceIn(0f, cap))
+    }
+    val isElegantSkinVisible =
+        activeElegantSkin != MetroChordPlayerSkin.DEFAULT &&
+            !isFullscreen &&
+            !uiState.isVideoModeActive &&
+            !uiState.isLyricsVisible &&
+            !LocalIsTv.current
     val hapticManager = rememberMetrolistHaptics()
     var seekFeedback by remember { mutableStateOf<SeekFeedback?>(null) }
     var seekFeedbackVisible by remember { mutableStateOf(false) }
@@ -782,13 +803,18 @@ fun PlayerScreen(
         hideSystemBars = shouldHideSystemBars,
         lockLandscape =
             !isTv && isFullscreen && !bottomSheetState.isCollapsed && !bottomSheetState.isDismissed && !isInPipMode,
-        lightStatusBars = (textBackgroundColor.luminance() < 0.5f).takeIf { playerContentState.isVisible },
+        // G-Flow: los estilos propios siempre tienen fondo oscuro, así que la hora y la batería van en blanco.
+        lightStatusBars =
+            (!isElegantSkinVisible && textBackgroundColor.luminance() < 0.5f).takeIf { playerContentState.isVisible },
     )
 
     var canvasMinimalUi by rememberSaveable { mutableStateOf(false) }
     if (!isCanvasBackdropVisible || !allowArtworkExpansion) canvasMinimalUi = false
+    // G-Flow: el póster y el vinilo muestran la letra sin abrir su pantalla, así que también la piden.
+    val skinShowsLyrics = isElegantSkinVisible && (activeElegantSkin == MetroChordPlayerSkin.POSTER || activeElegantSkin.isVinyl)
     val shouldFetchLyrics = playerContentState.isActive && (uiState.isLyricsVisible || uiState.isSubtitleActive)
-    val shouldLoadLyrics = shouldFetchLyrics || (playerContentState.isActive && (Settings.shared.showLyricsOnPlayer || canvasMinimalUi))
+    val playerShowsLyrics = Settings.shared.showLyricsOnPlayer || canvasMinimalUi || skinShowsLyrics
+    val shouldLoadLyrics = shouldFetchLyrics || (playerContentState.isActive && playerShowsLyrics)
 
     LaunchedEffect(
         currentSong?.id,
@@ -2505,16 +2531,11 @@ fun PlayerScreen(
                         }
                     }
 
+                    val outputDeviceName =
+                        castState.device?.name?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.device_connect_this_device_label)
                     // Elegant ReChord-inspired Now Playing overlay (Vinyl / Picture Disc / Poster).
                     // Automatically yields to Elegant's full Lyrics, Queue, Video, or Fullscreen views.
-                    if (
-                        activeElegantSkin != MetroChordPlayerSkin.DEFAULT &&
-                        !isFullscreen &&
-                        !uiState.isVideoModeActive &&
-                        !uiState.isLyricsVisible &&
-                        !queueSheetState.isExpanded &&
-                        !isTv
-                    ) {
+                    if (isElegantSkinVisible && !queueSheetState.isExpanded) {
                         ElegantPlayerHost(
                             skin = activeElegantSkin,
                             vinylFinish = activeVinylFinish,
@@ -2523,25 +2544,61 @@ fun PlayerScreen(
                             currentSong = currentSong,
                             isLiked = isLiked,
                             volume = volume,
-                            playerSession = playerConnection,
-                            outputDeviceName = castState.device?.name?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.device_connect_this_device_label),
-                            onSwitchSkin = { activeElegantSkin = activeElegantSkin.nextReChord() },
+                            playbackResource = playbackResource,
+                            descarga = platform.songDownload(remember(currentSong) { currentSong?.toSongItem() }),
+                            studio = elegantStudio,
+                            outputDeviceName = outputDeviceName,
+                            onVolumeChange = onElegantVolumeChange,
+                            onPalette = { palette, artworkColor ->
+                                elegantPalette = palette
+                                elegantArtworkColor = artworkColor
+                            },
+                            onSwitchSkin = { showElegantSkinPicker = true },
                             onMoreClick = { showPlayerMenu = true },
                             onLyricsClick = { viewModel.setLyricsVisible(true) },
-                            onOutputClick = { showPlayerMenu = true },
+                            onOutputClick = { showElegantOutput = true },
                             onQueueClick = { queueSheetState.expandSoft() },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
 
                     PopupVisibility(visible = showElegantSkinPicker) {
-                        ElegantSkinPickerDialog(
-                            currentSkin = activeElegantSkin,
-                            currentFinish = activeVinylFinish,
-                            accentColor = uiState.dominantColor,
-                            onSelectSkin = { activeElegantSkin = it },
-                            onSelectFinish = { activeVinylFinish = it },
-                            onDismiss = { showElegantSkinPicker = false },
+                        HojaEstilos(
+                            actual = activeElegantSkin,
+                            acabado = activeVinylFinish,
+                            deslizar = Settings.shared.gflowSwipeCover,
+                            paleta = elegantPalette,
+                            colorPortada = elegantArtworkColor,
+                            alElegirEstilo = {
+                                Settings.shared.gflowPlayerSkin = it
+                                if (it != MetroChordPlayerSkin.VINYL) showElegantSkinPicker = false
+                            },
+                            alElegirAcabado = { Settings.shared.gflowVinylFinish = it },
+                            alCambiarDeslizar = { Settings.shared.gflowSwipeCover = it },
+                            alCerrar = { showElegantSkinPicker = false },
+                        )
+                    }
+
+                    PopupVisibility(visible = showElegantOutput) {
+                        HojaSalida(
+                            dispositivo = outputDeviceName,
+                            calidad =
+                                playbackResource
+                                    ?.takeIf { it.videoId == currentSong?.id }
+                                    ?.let { calidadCorta(it.codecs, it.mimeType, it.bitrate) },
+                            volumen = volume,
+                            paleta = elegantPalette,
+                            alCambiarVolumen = onElegantVolumeChange,
+                            alCambiarDispositivo =
+                                if (!isListenTogetherGuest && platform.supportsCasting) {
+                                    {
+                                        showElegantOutput = false
+                                        openCastDialog()
+                                    }
+                                } else {
+                                    null
+                                },
+                            alCerrar = { showElegantOutput = false },
                         )
                     }
 
@@ -2556,7 +2613,20 @@ fun PlayerScreen(
                                 showPlayerMenu = false
                                 showSongDetails = true
                             },
-                            extraActions = landscapeMenuActions,
+                            extraActions =
+                                landscapeMenuActions +
+                                    if (isTv) {
+                                        emptyList()
+                                    } else {
+                                        accionesMenuGFlow(
+                                            estilo = activeElegantSkin,
+                                            studio = elegantStudio,
+                                            uiState = uiState,
+                                            posicionMs = { viewModel.currentPosition.value },
+                                            cerrarMenu = { showPlayerMenu = false },
+                                            cambiarEstilo = { showElegantSkinPicker = true },
+                                        )
+                                    },
                         )
                     }
 

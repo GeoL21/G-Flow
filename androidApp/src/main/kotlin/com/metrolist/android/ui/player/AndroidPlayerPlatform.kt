@@ -63,6 +63,10 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.entities.KIND_DOWNLOAD
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.cast_permission_required
+import com.metrolist.shared.generated.resources.could_not_queue_download
+import com.metrolist.shared.generated.resources.gflow_already_downloaded
+import com.metrolist.shared.generated.resources.gflow_downloading
+import com.metrolist.shared.generated.resources.queued_song
 import com.metrolist.shared.generated.resources.queued_songs
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.share_lyrics
@@ -70,6 +74,7 @@ import com.metrolist.shared.generated.resources.unknown
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.model.SongItem
+import com.metrolist.shared.model.isLive
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.state.SongLikeState
@@ -77,12 +82,15 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.lyrics.LyricsShareDialog
+import com.metrolist.shared.ui.menu.MediaDownloadState
 import com.metrolist.shared.ui.player.PlayerArtworkCrossfade
+import com.metrolist.shared.ui.player.PlayerDownload
 import com.metrolist.shared.ui.player.PlayerPlatform
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.playback.PlaybackResource
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import com.metrolist.android.ui.components.AnimatedCoverVideo as AndroidAnimatedCoverVideo
@@ -324,6 +332,53 @@ class AndroidPlayerPlatform(
             onShowSongDetails = onShowSongDetails,
             extraActions = extraActions,
         )
+    }
+
+    @Composable
+    override fun songDownload(song: SongItem?): PlayerDownload? {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val database: MusicDatabase = koinInject()
+        val downloadManager: SongDownloadManager = koinInject()
+        val requireDownloadNotifications = rememberDownloadPermissionGate()
+        val downloadedIds by remember(database) { database.dao().cachedAudioIdsByKind(KIND_DOWNLOAD) }
+            .collectAsStateWithLifecycle(emptyList())
+        val activeIds by downloadManager.activeDownloadSongIds.collectAsStateWithLifecycle(emptySet())
+        if (song == null || song.isLocal || song.isLive || song.id.startsWith("local_")) return null
+        val downloaded = remember(downloadedIds, song.id) { song.id in downloadedIds }
+        val state =
+            when {
+                downloaded -> MediaDownloadState.DOWNLOADED
+                song.id in activeIds -> MediaDownloadState.DOWNLOADING
+                else -> MediaDownloadState.NOT_DOWNLOADED
+            }
+
+        fun notify(message: suspend () -> String) {
+            scope.launch { Toast.makeText(context, message(), Toast.LENGTH_SHORT).show() }
+        }
+        return PlayerDownload(state) {
+            when (state) {
+                MediaDownloadState.DOWNLOADED -> {
+                    notify { getString(Res.string.gflow_already_downloaded) }
+                }
+
+                MediaDownloadState.DOWNLOADING -> {
+                    notify { getString(Res.string.gflow_downloading) }
+                }
+
+                MediaDownloadState.NOT_DOWNLOADED -> {
+                    requireDownloadNotifications {
+                        notify {
+                            if (downloadManager.download(song)) {
+                                getString(Res.string.queued_song, song.title)
+                            } else {
+                                getString(Res.string.could_not_queue_download)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Composable

@@ -1,735 +1,252 @@
 /*
  * Copyright (C) 2026 DarwinSin (Darwin Pinargote Franco) — Elegant
+ * Rehecho por GeoL en 2026 para G-Flow
  * Licencia: GPL-3.0
  */
 
 package com.metrolist.shared.ui.player.rechord
 
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.runtime.collectAsState
-import com.metrolist.shared.settings.Settings
-import com.metrolist.shared.ui.components.TempoPitchControls
-import com.metrolist.shared.ui.equalizer.MetroEqSheet
-import com.metrolist.shared.ui.playback.LocalPlaybackController
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.LocalIndication
-import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Slider
-import com.metrolist.shared.ui.components.sliders.OndaSeekBar
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Text
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.app_name
-import com.metrolist.shared.ui.icons.MetrolistIcons
-import org.jetbrains.compose.resources.stringResource
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.TempoPitchControls
+import com.metrolist.shared.ui.equalizer.MetroEqSheet
+import com.metrolist.shared.ui.motion.Motion
+import com.metrolist.shared.ui.playback.LocalPlaybackController
 
-/**
- * Complete Now Playing Screen for **Elegant** with portrait and dedicated landscape layouts,
- * real-time Audio Path Mode badge, Vinyl Studio & turntable scratch scrubbing, and the
- * ReChord Audio Studio hub.
- */
+private val FORMA_HORIZONTAL = RoundedCornerShape(32.dp)
+
+private val ALTO_SOMBRA = 150.dp
+private val SOMBRA_SUPERIOR = Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent))
+
+/** Escala de la portada al entrar un estilo nuevo. */
+private const val ESCALA_ENTRADA = 0.9f
+
+/** Studio, repetición A-B y diálogos: los abre el menú de tres puntos, fuera de la pantalla. */
+@Stable
+class EstadoStudio {
+    var studio by mutableStateOf(ReChordStudioState())
+    var verStudio by mutableStateOf(false)
+    var verRuta by mutableStateOf(false)
+    var verEcualizador by mutableStateOf(false)
+
+    /** Marca A, luego B, y la tercera vez quita la repetición. */
+    fun alternarBucle(progreso: Float) {
+        val inicio = studio.abLoop.pointA
+        val nuevo =
+            when {
+                studio.abLoop.isActive -> ABLoopState()
+                inicio != null -> ABLoopState(pointA = inicio, pointB = progreso.coerceIn((inicio + 0.02f).coerceAtMost(1f), 1f))
+                else -> ABLoopState(pointA = progreso.coerceIn(0f, 0.98f))
+            }
+        studio = studio.copy(abLoop = nuevo)
+    }
+}
+
 @Composable
-fun ElegantNowPlayingScreen(
-    skin: MetroChordPlayerSkin,
-    vinylFinish: VinylDiscFinish,
-    seedColor: Color,
-    title: String,
-    artist: String,
-    artworkUrl: Any?,
-    isPlaying: Boolean,
-    isLiked: Boolean,
-    progress: Float,
-    currentTimeText: String,
-    totalTimeText: String,
-    volume: Float,
-    currentLyricLine: String,
-    activeWordIndex: Int,
-    secondaryLyricLine: String?,
-    automixStatus: String?,
+internal fun ElegantNowPlayingScreen(
+    estilo: MetroChordPlayerSkin,
+    acabado: VinylDiscFinish,
+    datos: DatosReproductor,
+    acciones: AccionesReproductor,
+    fondo: FondoCalculado?,
+    colorPortada: Color,
+    estadoStudio: EstadoStudio,
     pipelineInfo: AudioPipelineInfo,
-    studioState: ReChordStudioState = ReChordStudioState(),
-    lookAheadTracks: List<LookAheadTrackStatus> = emptyList(),
-    onUpdateStudioState: (ReChordStudioState) -> Unit = {},
-    onSwitchSkin: () -> Unit,
-    onMoreClick: () -> Unit,
-    onToggleLike: () -> Unit,
-    onPrevious: () -> Unit,
-    onTogglePlayPause: () -> Unit,
-    onNext: () -> Unit,
-    onSeek: (Float) -> Unit,
-    onVolumeChange: (Float) -> Unit,
-    onLyricsClick: () -> Unit,
-    onOutputClick: () -> Unit,
-    onQueueClick: () -> Unit,
+    lookAheadTracks: List<LookAheadTrackStatus>,
     modifier: Modifier = Modifier,
 ) {
-    val fallbackColor = MaterialTheme.colorScheme.primary
-    val palette = remember(seedColor, fallbackColor) { ReChordPalette.fromSeed(seedColor, fallbackColor) }
-    val bgTop by animateColorAsState(palette.backgroundTop, Motion.smooth(), label = "bgTop")
-    val bgBottom by animateColorAsState(palette.backgroundBottom, Motion.smooth(), label = "bgBottom")
-    val accent by animateColorAsState(palette.accent, Motion.smooth(), label = "accent")
-    val btnFill by animateColorAsState(palette.surfaceButton, Motion.smooth(), label = "btnFill")
-
-    var showAudioPipeline by remember { mutableStateOf(false) }
-    var showAudioStudio by remember { mutableStateOf(false) }
-    var showMetroEq by remember { mutableStateOf(false) }
-
-    val audioPathMode = remember(pipelineInfo, studioState.eq.enabled, studioState.dac.usbDirectPreferred) {
-        resolveAudioPathMode(
-            info = pipelineInfo,
-            eqEnabled = studioState.eq.enabled,
-            usbDacMode = studioState.dac.usbDirectPreferred || studioState.dac.activeKind == OutputDeviceKind.USB_DAC,
-        )
-    }
-
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0xFF090A0D))
-            .background(
-                Brush.verticalGradient(
-                    0.0f to bgTop.copy(alpha = 1f),
-                    0.55f to bgBottom.copy(alpha = 1f),
-                    1.0f to Color(0xFF090A0D),
-                ),
-            ),
-    ) {
-        val isLandscape = maxWidth > maxHeight
-
-        if (isLandscape) {
-            // ── Feature #9: Dedicated Landscape Mode Layout ──────────────────
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(0.95f)
-                        .fillMaxHeight(),
-                ) {
-                    if (skin == MetroChordPlayerSkin.POSTER) {
-                        ReChordPosterHeader(
-                            artworkUrl = artworkUrl,
-                            progress = progress,
-                            currentTimeText = currentTimeText,
-                            totalTimeText = totalTimeText,
-                            palette = palette,
-                            onSeek = onSeek,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        ReChordVinylTurntable(
-                            artworkUrl = artworkUrl,
-                            isPlaying = isPlaying,
-                            isPictureDisc = skin == MetroChordPlayerSkin.PICTURE_DISC,
-                            finish = vinylFinish,
-                            artworkColor = seedColor,
-                            studioConfig = studioState.vinyl,
-                            currentProgress = progress,
-                            onScrub = onSeek,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1.05f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column {
-                        Text(
-                            text = title.ifBlank { stringResource(Res.string.app_name) },
-                            color = accent,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = artist.ifBlank { "Artista desconocido" },
-                            color = palette.onBackgroundMuted,
-                            fontSize = 15.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        AudioPathBadgeRow(
-                            mode = audioPathMode,
-                            abLoop = studioState.abLoop,
-                            accent = accent,
-                            onPipelineClick = { showAudioPipeline = true },
-                            onStudioClick = { showAudioStudio = true },
-                            onToggleAB = {
-                                val nextLoop = when {
-                                    studioState.abLoop.isActive -> ABLoopState()
-                                    studioState.abLoop.pointA != null -> {
-                                        val a = studioState.abLoop.pointA
-                                        val b = progress.coerceIn((a + 0.02f).coerceAtMost(1f), 1f)
-                                        ABLoopState(pointA = a, pointB = b)
-                                    }
-                                    else -> ABLoopState(pointA = progress.coerceIn(0f, 0.98f))
-                                }
-                                onUpdateStudioState(studioState.copy(abLoop = nextLoop))
-                            },
-                        )
-                    }
-
-                    if (currentLyricLine.isNotBlank()) {
-                        Text(
-                            text = currentLyricLine,
-                            color = palette.onBackground.copy(alpha = 0.85f),
-                            fontSize = 14.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable(onClick = onLyricsClick),
-                        )
-                    }
-
-                    // Landscape Track Continuity Seekbar
-                    TrackContinuitySeekbar(
-                        progress = progress,
-                        currentTimeText = currentTimeText,
-                        totalTimeText = totalTimeText,
-                        abLoop = studioState.abLoop,
-                        accent = accent,
-                        mutedColor = palette.onBackgroundMuted,
-                        onSeek = onSeek,
-                        isPlaying = isPlaying,
-                    )
-
-                    // Landscape Transport Row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FloatingControlButton(MetrolistIcons.Outlined.Sync, "Cambiar estilo", btnFill, accent, outlined = true, onClick = onSwitchSkin)
-                        FloatingControlButton(MetrolistIcons.Rounded.SkipPrevious, "Anterior", btnFill, accent, onClick = onPrevious)
-                        FloatingControlButton(
-                            if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
-                            if (isPlaying) "Pausar" else "Reproducir",
-                            btnFill,
-                            accent,
-                            onClick = onTogglePlayPause,
-                        )
-                        FloatingControlButton(MetrolistIcons.Rounded.SkipNext, "Siguiente", btnFill, accent, onClick = onNext)
-                        FloatingControlButton(
-                            if (isLiked) MetrolistIcons.Rounded.Favorite else MetrolistIcons.Rounded.FavoriteBorder,
-                            "Favorito",
-                            btnFill,
-                            accent,
-                            onClick = onToggleLike,
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        BottomActionIcon(MetrolistIcons.Outlined.Lyrics, "Letras", accent, onLyricsClick)
-                        Slider(
-                            value = volume.coerceIn(0f, 1f),
-                            onValueChange = onVolumeChange,
-                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                            colors = SliderDefaults.colors(
-                                thumbColor = accent,
-                                activeTrackColor = accent,
-                                inactiveTrackColor = palette.onBackground.copy(alpha = 0.16f),
-                            ),
-                        )
-                        BottomActionIcon(MetrolistIcons.AutoMirrored.Filled.QueueMusic, "Cola", accent, onQueueClick)
-                    }
-                }
-            }
-        } else {
-            // ── Portrait Mode Layout ─────────────────────────────────────────
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding(),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) {
-                    AnimatedContent(
-                        targetState = skin,
-                        // G-Flow: el estilo nuevo entra desde la derecha con PushPop y fundido.
-                        transitionSpec = {
-                            (slideInHorizontally(Motion.pushPop(IntOffset(1, 1))) { it / 4 } + fadeIn(Motion.fadeIn())) togetherWith
-                                (slideOutHorizontally(Motion.pushPop(IntOffset(1, 1))) { -it / 4 } + fadeOut(Motion.fadeOut()))
-                        },
-                        label = "elegantSkinTransition",
-                    ) { activeSkin ->
-                        when (activeSkin) {
-                            MetroChordPlayerSkin.POSTER -> {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(bottom = 112.dp),
-                                ) {
-                                    ReChordPosterHeader(
-                                        artworkUrl = artworkUrl,
-                                        progress = progress,
-                                        currentTimeText = currentTimeText,
-                                        totalTimeText = totalTimeText,
-                                        palette = palette,
-                                        onSeek = onSeek,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(310.dp),
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    ReChordExpressivePosterLyrics(
-                                        currentLineText = currentLyricLine,
-                                        activeWordIndex = activeWordIndex,
-                                        secondaryLineText = secondaryLyricLine,
-                                        palette = palette,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .padding(horizontal = 24.dp),
-                                    )
-                                }
-                            }
-
-                            MetroChordPlayerSkin.VINYL,
-                            MetroChordPlayerSkin.PICTURE_DISC,
-                            MetroChordPlayerSkin.DEFAULT,
-                            -> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .statusBarsPadding(),
-                                ) {
-                                    ReChordVinylTurntable(
-                                        artworkUrl = artworkUrl,
-                                        isPlaying = isPlaying,
-                                        isPictureDisc = activeSkin == MetroChordPlayerSkin.PICTURE_DISC,
-                                        finish = vinylFinish,
-                                        artworkColor = seedColor,
-                                        studioConfig = studioState.vinyl,
-                                        currentProgress = progress,
-                                        onScrub = onSeek,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .fillMaxHeight(0.76f)
-                                            .align(Alignment.TopCenter),
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // ── Right-Side Vertical Floating Circular Control Stack ──
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            // G-Flow: la columna queda con 3 botones, encima de la fila de reproducción.
-                            .padding(end = 18.dp, bottom = 102.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        FloatingControlButton(
-                            icon = MetrolistIcons.Outlined.Sync,
-                            contentDescription = "Cambiar estilo (${skin.displayName})",
-                            containerColor = btnFill,
-                            iconTint = accent,
-                            outlined = true,
-                            onClick = onSwitchSkin,
-                        )
-                        FloatingControlButton(
-                            icon = MetrolistIcons.Rounded.MoreVert,
-                            contentDescription = "Más opciones",
-                            containerColor = btnFill,
-                            iconTint = accent,
-                            onClick = onMoreClick,
-                        )
-                        FloatingControlButton(
-                            icon = if (isLiked) MetrolistIcons.Rounded.Favorite else MetrolistIcons.Rounded.FavoriteBorder,
-                            contentDescription = if (isLiked) "Quitar de favoritos" else "Añadir a favoritos",
-                            containerColor = btnFill,
-                            iconTint = accent,
-                            onClick = onToggleLike,
-                        )
-                    }
-
-                    // ── Track Title & Artist ─────────────────────────────────
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = 24.dp, end = 18.dp, bottom = 18.dp),
-                    ) {
-                      Row(verticalAlignment = Alignment.CenterVertically) {
-                       Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = title.ifBlank { stringResource(Res.string.app_name) },
-                            color = accent,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            lineHeight = 30.sp,
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = artist.ifBlank { "Artista desconocido" },
-                            color = palette.onBackgroundMuted,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                       }
-                       // G-Flow: anterior, play/pausa y siguiente junto al título (play más grande).
-                       Spacer(modifier = Modifier.width(10.dp))
-                       Row(
-                           verticalAlignment = Alignment.CenterVertically,
-                           horizontalArrangement = Arrangement.spacedBy(10.dp),
-                       ) {
-                        FloatingControlButton(
-                            icon = MetrolistIcons.Rounded.SkipPrevious,
-                            contentDescription = "Anterior",
-                            containerColor = accent.copy(alpha = 0.22f),
-                            iconTint = accent,
-                            onClick = onPrevious,
-                        )
-                        FloatingControlButton(
-                            icon = if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
-                            contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                            // G-Flow: play relleno con el acento de la portada e ícono oscuro, para que
-                            // destaque sobre el fondo Material You; anterior/siguiente con el acento al 22 %.
-                            containerColor = accent,
-                            iconTint = bgBottom,
-                            size = 74.dp,
-                            iconSize = 32.dp,
-                            onClick = onTogglePlayPause,
-                        )
-                        FloatingControlButton(
-                            icon = MetrolistIcons.Rounded.SkipNext,
-                            contentDescription = "Siguiente",
-                            containerColor = accent.copy(alpha = 0.22f),
-                            iconTint = accent,
-                            onClick = onNext,
-                        )
-                       }
-                      }
-
-                        if (skin != MetroChordPlayerSkin.POSTER && currentLyricLine.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable(onClick = onLyricsClick)
-                                    .padding(vertical = 2.dp),
-                            ) {
-                                Icon(
-                                    imageVector = MetrolistIcons.Rounded.MusicNote,
-                                    contentDescription = null,
-                                    tint = palette.onBackgroundMuted,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = currentLyricLine,
-                                    color = palette.onBackgroundMuted,
-                                    fontSize = 14.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                Icon(
-                                    imageVector = MetrolistIcons.Outlined.ChevronRight,
-                                    contentDescription = null,
-                                    tint = palette.onBackgroundMuted,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // ── Feature #3: Bit-Perfect / Real-Time Audio Path Banner + Studio / A-B ──
-                AudioPathBadgeRow(
-                    mode = audioPathMode,
-                    abLoop = studioState.abLoop,
-                    accent = accent,
-                    onPipelineClick = { showAudioPipeline = true },
-                    onStudioClick = { showAudioStudio = true },
-                    onToggleAB = {
-                        val nextLoop = when {
-                            studioState.abLoop.isActive -> ABLoopState()
-                            studioState.abLoop.pointA != null -> {
-                                val a = studioState.abLoop.pointA
-                                val b = progress.coerceIn((a + 0.02f).coerceAtMost(1f), 1f)
-                                ABLoopState(pointA = a, pointB = b)
-                            }
-                            else -> ABLoopState(pointA = progress.coerceIn(0f, 0.98f))
-                        }
-                        onUpdateStudioState(studioState.copy(abLoop = nextLoop))
-                    },
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // ── Clickable Audio Specs & Status Line ──────────────────────
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = { showAudioPipeline = true },
-                        )
-                        .padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = pipelineInfo.compactMetadataLine,
-                        color = palette.onBackground.copy(alpha = 0.72f),
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    // G-Flow: la línea de estado siempre ocupa su lugar (aparece y se va con un
-                    // fundido), así el reproductor no salta cuando cambia.
-                    Spacer(modifier = Modifier.height(2.dp))
-                    val statusAlpha by animateFloatAsState(
-                        targetValue = if (automixStatus.isNullOrBlank()) 0f else 1f,
-                        animationSpec = Motion.fadeIn(),
-                        label = "estadoAutomix",
-                    )
-                    var lastStatus by remember { mutableStateOf("") }
-                    if (!automixStatus.isNullOrBlank()) lastStatus = automixStatus
-                    Text(
-                        text = lastStatus.ifEmpty { " " },
-                        color = palette.onBackground.copy(alpha = 0.44f),
-                        fontSize = 11.sp,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.graphicsLayer { alpha = statusAlpha },
-                    )
-                }
-
-                // ── Track Continuity Progress Bar (Seekbar) ──────────────────
-                TrackContinuitySeekbar(
-                    progress = progress,
-                    currentTimeText = currentTimeText,
-                    totalTimeText = totalTimeText,
-                    abLoop = studioState.abLoop,
-                    accent = accent,
-                    mutedColor = palette.onBackgroundMuted,
-                    onSeek = onSeek,
-                    isPlaying = isPlaying,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // ── Horizontal Volume Slider ─────────────────────────────────
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeDown,
-                        contentDescription = "Volumen bajo",
-                        tint = accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Slider(
-                        value = volume.coerceIn(0f, 1f),
-                        onValueChange = onVolumeChange,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 8.dp),
-                        colors = SliderDefaults.colors(
-                            thumbColor = accent,
-                            activeTrackColor = accent,
-                            inactiveTrackColor = palette.onBackground.copy(alpha = 0.16f),
-                        ),
-                    )
-                    Icon(
-                        imageVector = MetrolistIcons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = "Volumen alto",
-                        tint = accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-
-                // ── High-Resolution Lossless Wave Badge (opens Audio Pipeline) ───
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .clip(RoundedCornerShape(50))
-                        .clickable { showAudioPipeline = true }
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = MetrolistIcons.Outlined.Equalizer,
-                        contentDescription = null,
-                        tint = palette.onBackground.copy(alpha = 0.78f),
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = pipelineInfo.losslessBadgeText,
-                        color = palette.onBackground.copy(alpha = 0.78f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // ── Bottom 3-Icon Bar (Lyrics / Output / Queue) ──────────────
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 36.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BottomActionIcon(
-                        icon = MetrolistIcons.Outlined.Lyrics,
-                        contentDescription = "Letras",
-                        tint = accent,
-                        onClick = onLyricsClick,
-                    )
-                    BottomActionIcon(
-                        icon = if (pipelineInfo.outputDeviceLabel.contains("headphone", ignoreCase = true) ||
-                            pipelineInfo.outputDeviceLabel.contains("auricular", ignoreCase = true)
-                        ) {
-                            MetrolistIcons.Outlined.Headphones
-                        } else {
-                            MetrolistIcons.Outlined.Cast
-                        },
-                        contentDescription = "Salida de audio",
-                        tint = accent,
-                        onClick = onOutputClick,
-                    )
-                    BottomActionIcon(
-                        icon = MetrolistIcons.AutoMirrored.Filled.QueueMusic,
-                        contentDescription = "Cola de reproducción",
-                        tint = accent,
-                        onClick = onQueueClick,
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // ── Active Output Device Label ───────────────────────────────
-                Text(
-                    text = pipelineInfo.outputDeviceLabel,
-                    color = palette.onBackgroundMuted.copy(alpha = 0.75f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onOutputClick)
-                        .padding(bottom = 10.dp),
-                )
-            }
-        }
-
-        // ── Live Audio Pipeline Modal ────────────────────────────────────────
-        if (showAudioPipeline) {
-            AudioPipelineDialog(
-                info = pipelineInfo,
-                onDismiss = { showAudioPipeline = false },
-            )
-        }
-
-        // ── ReChord Audio Studio Hub Modal ───────────────────────────────────
-        if (showAudioStudio) {
-            ReChordAudioStudioDialog(
-                studioState = studioState,
-                lookAheadTracks = lookAheadTracks,
-                currentProgress = progress,
-                accentColor = accent,
-                onUpdateState = onUpdateStudioState,
-                onDismiss = { showAudioStudio = false },
-                onOpenEqualizer = {
-                    showAudioStudio = false
-                    showMetroEq = true
+    val deslizador = rememberDeslizador(datos.idCancion)
+    val conSentido =
+        remember(acciones, deslizador) {
+            acciones.copy(
+                anterior = {
+                    deslizador.pedir(-1)
+                    acciones.anterior()
+                },
+                siguiente = {
+                    deslizador.pedir(1)
+                    acciones.siguiente()
                 },
             )
         }
-        if (showMetroEq) {
-            GFlowMetroEq(onDismiss = { showMetroEq = false })
+
+    // Pausa: cada estilo parte de esta fracción (1 = reproduciendo, 0 = en pausa).
+    val pulso =
+        animateFloatAsState(
+            targetValue = if (datos.reproduciendo) 1f else 0f,
+            animationSpec = Motion.islandExpand(Motion.THRESHOLD_SCALE_ALPHA),
+            label = "portadaPausa",
+        )
+    val entrada = remember { Animatable(1f) }
+    val estiloPrevio = remember { arrayOf(estilo) }
+    LaunchedEffect(estilo) {
+        if (estiloPrevio[0] != estilo) {
+            estiloPrevio[0] = estilo
+            if (!Motion.reduced) {
+                entrada.snapTo(ESCALA_ENTRADA)
+                entrada.animateTo(1f, Motion.islandExpand(Motion.THRESHOLD_SCALE_ALPHA))
+            }
+        }
+    }
+    // De borde a borde nunca baja de 1: se verían los bordes de la portada.
+    val escalaBorde = remember { { (1f + 0.08f * pulso.value + 0.8f * (1f - entrada.value)).coerceAtLeast(1f) } }
+    val escalaCuadro = remember { { (0.90f + 0.10f * pulso.value) * entrada.value } }
+
+    BoxWithConstraints(modifier.fillMaxSize().background(datos.paleta.backgroundBottom)) {
+        val horizontal = maxWidth > maxHeight
+        if (!estilo.isVinyl) FondoDifuminado(fondo, datos.paleta, Modifier.fillMaxSize())
+        AnimatedContent(
+            targetState = estilo,
+            transitionSpec = { fadeIn(Motion.fadeIn()) togetherWith fadeOut(Motion.fadeIn()) },
+            label = "estiloReproductor",
+        ) { activo ->
+            val disco: @Composable (Modifier) -> Unit = { m ->
+                Tocadiscos(datos, acciones, activo, acabado, colorPortada, estadoStudio.studio.vinyl, m)
+            }
+            when {
+                horizontal -> {
+                    ReproductorHorizontal(datos, conSentido, activo, deslizador, escalaCuadro, disco)
+                }
+
+                activo.isVinyl -> {
+                    ReproductorVinilo(datos, conSentido, disco)
+                }
+
+                activo == MetroChordPlayerSkin.POSTER -> {
+                    PosterConArco(datos, conSentido, deslizador, escalaBorde)
+                }
+
+                activo == MetroChordPlayerSkin.PIXEL -> {
+                    PixelExpresivo(datos, conSentido, deslizador, escalaCuadro)
+                }
+
+                else -> {
+                    CaratulaTotal(datos, conSentido, deslizador, escalaBorde)
+                }
+            }
+        }
+        if (!horizontal && !estilo.isVinyl) {
+            // Sombra bajo la hora y el botón de estilo: sin ella no se leen sobre portadas blancas.
+            Spacer(Modifier.fillMaxWidth().height(ALTO_SOMBRA).background(SOMBRA_SUPERIOR))
+            BotonEstilo(
+                datos = datos,
+                acciones = acciones,
+                modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 10.dp, end = MARGEN_LATERAL),
+            )
+        }
+
+        if (estadoStudio.verRuta) {
+            AudioPipelineDialog(info = pipelineInfo, onDismiss = { estadoStudio.verRuta = false })
+        }
+        if (estadoStudio.verStudio) {
+            ReChordAudioStudioDialog(
+                studioState = estadoStudio.studio,
+                lookAheadTracks = lookAheadTracks,
+                currentProgress = datos.progreso(),
+                accentColor = datos.paleta.accent,
+                onUpdateState = { estadoStudio.studio = it },
+                onDismiss = { estadoStudio.verStudio = false },
+                onOpenEqualizer = {
+                    estadoStudio.verStudio = false
+                    estadoStudio.verEcualizador = true
+                },
+            )
+        }
+        if (estadoStudio.verEcualizador) {
+            GFlowMetroEq(onDismiss = { estadoStudio.verEcualizador = false })
+        }
+    }
+}
+
+/** Horizontal: portada o disco a la izquierda y controles a la derecha, en todos los estilos. */
+@Composable
+private fun ReproductorHorizontal(
+    datos: DatosReproductor,
+    acciones: AccionesReproductor,
+    estilo: MetroChordPlayerSkin,
+    deslizador: DeslizadorPortada,
+    escala: () -> Float,
+    disco: @Composable (Modifier) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BoxWithConstraints(Modifier.weight(0.9f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            if (estilo.isVinyl) {
+                disco(Modifier.fillMaxSize())
+            } else {
+                PortadaDeslizable(
+                    datos = datos,
+                    acciones = acciones,
+                    deslizador = deslizador,
+                    escala = escala,
+                    forma = if (estilo == MetroChordPlayerSkin.PIXEL) FORMA_PORTADA_PIXEL else FORMA_HORIZONTAL,
+                    modifier = Modifier.size(minOf(maxWidth, maxHeight) - 32.dp),
+                )
+            }
+        }
+        BoxWithConstraints(Modifier.weight(1.1f).fillMaxHeight()) {
+            // Con letra grande o ventanas bajas se desplaza; nunca se corta.
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Cabecera(datos, acciones) { BotonEstilo(datos, acciones, color = datos.paleta.surfaceButton) }
+                if (estilo.isVinyl || estilo == MetroChordPlayerSkin.POSTER) {
+                    LineaLetra(datos, acciones.letra, Modifier.padding(horizontal = MARGEN_LATERAL))
+                }
+                BarraProgreso(datos, acciones, ondulada = estilo.isVinyl || estilo == MetroChordPlayerSkin.PIXEL)
+                FilaControles(datos, acciones, anchos = estilo == MetroChordPlayerSkin.PIXEL)
+                if (estilo.isVinyl) {
+                    BarraVolumen(
+                        volumen = datos.volumen,
+                        paleta = datos.paleta,
+                        alCambiar = acciones.volumen,
+                        modifier = Modifier.padding(horizontal = MARGEN_LATERAL).padding(bottom = 12.dp),
+                    )
+                }
+                PildoraInferior(datos, acciones)
+            }
         }
     }
 }
@@ -751,241 +268,6 @@ private fun GFlowMetroEq(onDismiss: () -> Unit) {
             onPitchChange = if (playbackState.isPitchProcessingAvailable) controller::setPlaybackPitch else null,
             varispeed = Settings.shared.varispeed,
             onDone = onBack,
-        )
-    }
-}
-
-@Composable
-private fun AudioPathBadgeRow(
-    mode: AudioPathMode,
-    abLoop: ABLoopState,
-    accent: Color,
-    onPipelineClick: () -> Unit,
-    onStudioClick: () -> Unit,
-    onToggleAB: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Real-time Bit-Perfect / Audio Path badge
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(mode.accentColor.copy(alpha = 0.14f))
-                .border(1.dp, mode.accentColor.copy(alpha = 0.45f), RoundedCornerShape(50))
-                .clickable(onClick = onPipelineClick)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        ) {
-            Text(
-                text = mode.badgeText,
-                color = mode.accentColor,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
-            )
-        }
-
-        // Quick Studio Hub pill
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(Color.White.copy(alpha = 0.08f))
-                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
-                .clickable(onClick = onStudioClick)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        ) {
-            Text(
-                text = "STUDIO",
-                color = accent,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp,
-            )
-        }
-
-        // Quick A-B Loop pill
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .background(if (abLoop.pointA != null) accent.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.06f))
-                .border(
-                    width = 1.dp,
-                    color = if (abLoop.isActive) accent else Color.White.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(50),
-                )
-                .clickable(onClick = onToggleAB)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        ) {
-            Text(
-                text = abLoop.summaryLabel(),
-                color = if (abLoop.pointA != null) accent else Color.White.copy(alpha = 0.72f),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TrackContinuitySeekbar(
-    progress: Float,
-    currentTimeText: String,
-    totalTimeText: String,
-    abLoop: ABLoopState,
-    accent: Color,
-    mutedColor: Color,
-    onSeek: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-    isPlaying: Boolean = false,
-) {
-    val clamped = progress.coerceIn(0f, 1f)
-    Column(modifier = modifier.fillMaxWidth()) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            OndaSeekBar(
-                progress = clamped,
-                isPlaying = isPlaying,
-                color = accent,
-                trackColor = Color.White.copy(alpha = 0.16f),
-                onSeek = onSeek,
-            )
-            // Subtle A-B loop bracket indicators along the continuity bar
-            if (abLoop.pointA != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(abLoop.pointA.coerceIn(0.01f, 0.99f))
-                        .align(Alignment.CenterStart),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .width(2.dp)
-                            .height(14.dp)
-                            .background(Color(0xFFFFD166), RoundedCornerShape(1.dp)),
-                    )
-                }
-            }
-            if (abLoop.pointB != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(abLoop.pointB.coerceIn(0.01f, 0.99f))
-                        .align(Alignment.CenterStart),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .width(2.dp)
-                            .height(14.dp)
-                            .background(Color(0xFFFF8C69), RoundedCornerShape(1.dp)),
-                    )
-                }
-            }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = currentTimeText,
-                color = mutedColor,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-            )
-            Text(
-                text = totalTimeText,
-                color = mutedColor,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
-private fun FloatingControlButton(
-    icon: ImageVector,
-    contentDescription: String,
-    containerColor: Color,
-    iconTint: Color,
-    outlined: Boolean = false,
-    size: Dp = 50.dp,
-    iconSize: Dp = 23.dp,
-    onClick: () -> Unit,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) Motion.BUTTON_PRESSED_SCALE else 1f,
-        animationSpec = Motion.button(Motion.THRESHOLD_SCALE_ALPHA),
-        label = "botonEscala",
-    )
-    Box(
-        modifier = Modifier
-            .size(size)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(CircleShape)
-            .background(containerColor)
-            .then(
-                if (outlined) {
-                    Modifier.border(
-                        width = 1.dp,
-                        color = iconTint.copy(alpha = 0.32f),
-                        shape = CircleShape,
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Cambio de ícono (play ↔ pausa) con Micro: el nuevo crece desde 0.6 mientras el viejo se funde.
-        AnimatedContent(
-            targetState = icon,
-            transitionSpec = {
-                (fadeIn(Motion.fadeIn()) + scaleIn(Motion.micro(), initialScale = 0.6f)) togetherWith
-                    (fadeOut(Motion.fadeIn()) + scaleOut(Motion.micro(), targetScale = 0.6f))
-            },
-            label = "iconoBoton",
-        ) { current ->
-            Icon(
-                imageVector = current,
-                contentDescription = contentDescription,
-                tint = iconTint,
-                modifier = Modifier.size(iconSize),
-            )
-        }
-    }
-}
-
-@Composable
-private fun BottomActionIcon(
-    icon: ImageVector,
-    contentDescription: String,
-    tint: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(24.dp),
         )
     }
 }

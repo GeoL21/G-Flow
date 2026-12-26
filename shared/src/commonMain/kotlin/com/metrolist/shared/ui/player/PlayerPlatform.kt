@@ -9,6 +9,7 @@ package com.metrolist.shared.ui.player
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -18,6 +19,7 @@ import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.api.artwork.YouTubeCanvasClip
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.ui.components.PlayerMenuAction
+import com.metrolist.shared.ui.menu.MediaDownloadState
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.youtube.playback.PlaybackResource
 
@@ -27,6 +29,12 @@ data class PlayerArtworkCrossfade(
 ) {
     val progress: Float get() = progressProvider()
 }
+
+@Immutable
+data class PlayerDownload(
+    val state: MediaDownloadState,
+    val onClick: () -> Unit,
+)
 
 @Stable
 interface PlayerPlatform {
@@ -103,6 +111,10 @@ interface PlayerPlatform {
         onShowSongDetails: () -> Unit,
         extraActions: List<PlayerMenuAction>,
     )
+
+    /** Estado y acción de descarga de [song]. Es null cuando no se puede descargar (local, en vivo). */
+    @Composable
+    fun songDownload(song: SongItem?): PlayerDownload? = null
 
     @Composable
     fun SongDetailsSheet(

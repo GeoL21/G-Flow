@@ -5,25 +5,27 @@
 
 package com.metrolist.shared.ui.player.rechord
 
-import com.metrolist.shared.generated.resources.gflow_status_automix_analyzing
-import com.metrolist.shared.generated.resources.gflow_status_automix_crossfade
-import com.metrolist.shared.generated.resources.gflow_status_live_radio
-import com.metrolist.shared.generated.resources.Res
-import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.gflow_live
 import com.metrolist.shared.model.LyricsEntry
-import com.metrolist.shared.playback.PlayerSession
+import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.player.LocalPlayerPositionActive
+import com.metrolist.shared.ui.player.PlayerDownload
 import com.metrolist.shared.viewmodels.PlayerViewModel
+import com.metrolist.shared.youtube.playback.PlaybackResource
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Computes the active lyric line, active word index (using true word-by-word
@@ -153,12 +155,36 @@ fun buildElegantPipelineInfo(
     }
 }
 
+/** Línea activa y las dos que siguen; antes de la primera línea muestra las primeras. */
+internal fun letraEn(
+    letra: List<LyricsEntry>,
+    posicionMs: Long,
+    desfaseMs: Int,
+    cargando: Boolean,
+): LetraReproductor {
+    if (letra.isEmpty()) return LetraReproductor(cargando = cargando)
+    val indice = letra.indexOfLast { it.time <= posicionMs + desfaseMs }.coerceAtLeast(0)
+    val activa = letra[indice]
+    val siguientes =
+        letra
+            .asSequence()
+            .drop(indice + 1)
+            .map { it.text.trim() }
+            .filter { it.isNotEmpty() }
+            .take(2)
+    return LetraReproductor(
+        indice = indice,
+        lineas = listOf(activa.text.trim().ifEmpty { "♪" }) + siguientes,
+        secundaria = activa.romanizedText ?: activa.translatedText,
+    )
+}
+
 /**
- * Self-contained wrapper that connects [ElegantNowPlayingScreen] directly to
- * Elegant's [PlayerViewModel] and [PlayerSession] with live 100ms progress/lyrics sync.
+ * Conecta la pantalla con [PlayerViewModel]. La posición se guarda aparte y solo se
+ * lee al dibujar: aquí no se recompone nada mientras la canción avanza.
  */
 @Composable
-fun ElegantPlayerHost(
+internal fun ElegantPlayerHost(
     skin: MetroChordPlayerSkin,
     vinylFinish: VinylDiscFinish,
     viewModel: PlayerViewModel,
@@ -166,8 +192,12 @@ fun ElegantPlayerHost(
     currentSong: PlayerViewModel.SongUiModel?,
     isLiked: Boolean,
     volume: Float,
-    playerSession: PlayerSession?,
+    playbackResource: PlaybackResource?,
+    descarga: PlayerDownload?,
+    studio: EstadoStudio,
     outputDeviceName: String?,
+    onVolumeChange: (Float) -> Unit,
+    onPalette: (ReChordPalette, Color) -> Unit,
     onSwitchSkin: () -> Unit,
     onMoreClick: () -> Unit,
     onLyricsClick: () -> Unit,
@@ -175,114 +205,146 @@ fun ElegantPlayerHost(
     onQueueClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var livePositionMs by remember(currentSong?.id) {
-        mutableLongStateOf(viewModel.currentPosition.value.coerceAtLeast(0L))
-    }
-
-    var studioState by remember { mutableStateOf(ReChordStudioState()) }
-    val latestStudioState by rememberUpdatedState(studioState)
-    val latestDurationMs by rememberUpdatedState(
+    val visible = LocalPlayerPositionActive.current
+    val posicion = remember(currentSong?.id) { mutableLongStateOf(viewModel.currentPosition.value.coerceAtLeast(0L)) }
+    val durationMs =
         (if (currentSong?.id == uiState.currentSong?.id) uiState.duration else currentSong?.duration ?: 0L)
-            .coerceAtLeast(0L),
-    )
-    val latestIsLive by rememberUpdatedState(uiState.isResourceLive)
+            .coerceAtLeast(0L)
+    val latestDurationMs by rememberUpdatedState(durationMs)
+    val isLive = uiState.isLive
+    val latestIsLive by rememberUpdatedState(isLive)
+    val loopActive = studio.studio.abLoop.isActive
 
-    LaunchedEffect(currentSong?.id, uiState.isPlaying) {
-        while (true) {
+    // Oculto solo sigue corriendo si hay una repetición A-B que cumplir.
+    LaunchedEffect(currentSong?.id, uiState.isPlaying, visible, loopActive) {
+        while (visible || loopActive) {
             val pos = viewModel.currentPosition.value.coerceAtLeast(0L)
-            livePositionMs = pos
-            val loop = latestStudioState.abLoop
+            posicion.longValue = pos
+            val loop = studio.studio.abLoop
             val dur = latestDurationMs
-            if (!latestIsLive && dur > 0L && loop.isActive) {
-                val endMs = (loop.pointB!! * dur).toLong()
-                if (pos >= endMs) {
-                    viewModel.seekToPosition((loop.pointA!! * dur).toLong())
-                }
+            if (!latestIsLive && dur > 0L && loop.isActive && pos >= (loop.pointB!! * dur).toLong()) {
+                viewModel.seekToPosition((loop.pointA!! * dur).toLong())
             }
             delay(if (uiState.isPlaying) 100L else 450L)
         }
     }
 
-    val durationMs = latestDurationMs
-    val progress = if (durationMs > 0L) (livePositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-
-    val lookAheadTracks = remember(currentSong?.id, currentSong?.title, uiState.isPlaying) {
-        buildList {
-            currentSong?.let {
-                add(LookAheadTrackStatus(title = it.title, isReady = true, label = if (uiState.isPlaying) "ACTIVA" else "LISTA"))
+    val liveLabel = stringResource(Res.string.gflow_live)
+    val progreso =
+        remember(posicion) {
+            {
+                val dur = latestDurationMs
+                if (dur > 0L && !latestIsLive) (posicion.longValue.toFloat() / dur).coerceIn(0f, 1f) else 0f
             }
         }
+    val textoTiempo =
+        remember(posicion, isLive, liveLabel) {
+            derivedStateOf { if (isLive) liveLabel else formatElegantTime(posicion.longValue) }
+        }
+    val tiempo = remember(textoTiempo) { { textoTiempo.value } }
+    val letra by remember(posicion, uiState.lyrics, uiState.lyricsOffsetMs, uiState.isLyricsLoading) {
+        derivedStateOf { letraEn(uiState.lyrics, posicion.longValue, uiState.lyricsOffsetMs, uiState.isLyricsLoading) }
     }
+    val palabra =
+        remember(posicion, uiState.lyrics, uiState.lyricsOffsetMs) {
+            derivedStateOf { resolveActiveLyric(uiState.lyrics, posicion.longValue, uiState.lyricsOffsetMs).activeWordIndex }
+        }
+    val palabraActiva = remember(palabra) { { palabra.value } }
 
-    val lyricSnapshot = remember(uiState.lyrics, livePositionMs, uiState.lyricsOffsetMs) {
-        resolveActiveLyric(uiState.lyrics, livePositionMs, uiState.lyricsOffsetMs)
-    }
+    val colorApp = MaterialTheme.colorScheme.primary
+    val cola = uiState.queueItems
+    val siguiente = cola.getOrNull(uiState.currentQueueIndex + 1).takeIf { uiState.currentQueueIndex >= 0 }
+    val anterior = cola.getOrNull(uiState.currentQueueIndex - 1)
+    val vecinas = remember(siguiente?.thumbnail, anterior?.thumbnail) { listOfNotNull(siguiente?.thumbnail, anterior?.thumbnail) }
+    val fondo by rememberFondo(currentSong?.thumbnail, vecinas, colorApp)
+    val semilla = fondo?.semilla ?: if (currentSong?.thumbnail.isNullOrBlank()) colorApp else uiState.dominantColor
+    val paleta = remember(semilla, colorApp) { ReChordPalette.fromSeed(semilla, colorApp) }
+    SideEffect { onPalette(paleta, semilla) }
 
+    val recurso = playbackResource?.takeIf { it.videoId == currentSong?.id }
     val isLocalFile = currentSong?.id?.startsWith("local:") == true
-    val pipelineInfo = remember(uiState.isResourceLive, isLocalFile, outputDeviceName) {
-        buildElegantPipelineInfo(
-            isLiveRadio = uiState.isResourceLive,
-            isLocalFile = isLocalFile,
-            outputDeviceName = outputDeviceName,
+    val calidad = remember(recurso) { recurso?.let { calidadCorta(it.codecs, it.mimeType, it.bitrate) } }
+    val pipelineInfo =
+        remember(isLive, isLocalFile, outputDeviceName, recurso) {
+            val base = buildElegantPipelineInfo(isLive, isLocalFile, outputDeviceName)
+            // Donde se conoce el dato real, manda sobre el texto fijo de Elegant.
+            base.copy(
+                format = calidadCorta(recurso?.codecs, recurso?.mimeType, null) ?: base.format,
+                bitrateKbps = recurso?.bitrate?.takeIf { it >= 1000 }?.div(1000) ?: base.bitrateKbps,
+                sampleRateHz = recurso?.sampleRate?.takeIf { it > 0 } ?: base.sampleRateHz,
+            )
+        }
+    val lookAheadTracks =
+        remember(currentSong?.id, currentSong?.title, uiState.isPlaying) {
+            listOfNotNull(
+                currentSong?.let {
+                    LookAheadTrackStatus(title = it.title, isReady = true, label = if (uiState.isPlaying) "ACTIVA" else "LISTA")
+                },
+            )
+        }
+
+    val datos =
+        DatosReproductor(
+            idCancion = currentSong?.id,
+            titulo = currentSong?.title.orEmpty(),
+            artista = remember(currentSong?.artists) { currentSong?.artists?.joinToString(", ") { it.name }.orEmpty() },
+            portada = currentSong?.thumbnail,
+            album = currentSong?.album,
+            siguiente = siguiente?.title,
+            reproduciendo = uiState.isPlaying,
+            visible = visible,
+            meGusta = isLiked,
+            enVivo = isLive,
+            duracion = if (isLive) "∞" else formatElegantTime(durationMs),
+            calidad = calidad,
+            volumen = volume,
+            letra = letra,
+            bucle = studio.studio.abLoop,
+            deslizar = Settings.shared.gflowSwipeCover,
+            descarga = descarga?.state,
+            paleta = paleta,
+            progreso = progreso,
+            tiempo = tiempo,
+            palabraActiva = palabraActiva,
         )
-    }
-
-    val artistLine = remember(currentSong?.artists) {
-        currentSong?.artists?.joinToString(", ") { it.name }.orEmpty()
-    }
-
-    val remainingSec = ((durationMs - livePositionMs).coerceAtLeast(0L) / 1000L).toInt()
-    val automixStatus =
-        when {
-            uiState.isResourceLive -> stringResource(Res.string.gflow_status_live_radio)
-            durationMs > 0L && remainingSec in 1..20 -> stringResource(Res.string.gflow_status_automix_crossfade, remainingSec)
-            uiState.isPlaying -> stringResource(Res.string.gflow_status_automix_analyzing)
-            else -> null
+    val alVolumen by rememberUpdatedState(onVolumeChange)
+    val alDescargar by rememberUpdatedState(descarga?.onClick)
+    val alEstilo by rememberUpdatedState(onSwitchSkin)
+    val alMenu by rememberUpdatedState(onMoreClick)
+    val alLetra by rememberUpdatedState(onLyricsClick)
+    val alSalida by rememberUpdatedState(onOutputClick)
+    val alCola by rememberUpdatedState(onQueueClick)
+    val acciones =
+        remember(viewModel) {
+            AccionesReproductor(
+                cambiarEstilo = { alEstilo() },
+                masOpciones = { alMenu() },
+                meGusta = { viewModel.toggleLike() },
+                descargar = { alDescargar?.invoke() },
+                anterior = { viewModel.previous() },
+                reproducirPausar = { viewModel.togglePlayPause() },
+                siguiente = { viewModel.next() },
+                buscar = { fraccion ->
+                    val dur = latestDurationMs
+                    if (dur > 0L && !latestIsLive) viewModel.seekToPosition((fraccion * dur).toLong())
+                },
+                volumen = { alVolumen(it) },
+                letra = { alLetra() },
+                salida = { alSalida() },
+                cola = { alCola() },
+            )
         }
 
     ElegantNowPlayingScreen(
-        skin = skin,
-        vinylFinish = vinylFinish,
-        seedColor = uiState.dominantColor,
-        title = currentSong?.title.orEmpty(),
-        artist = artistLine,
-        artworkUrl = currentSong?.thumbnail,
-        isPlaying = uiState.isPlaying,
-        isLiked = isLiked,
-        progress = progress,
-        currentTimeText = if (uiState.isResourceLive) "LIVE" else formatElegantTime(livePositionMs),
-        totalTimeText = if (uiState.isResourceLive) "∞" else formatElegantTime(durationMs),
-        volume = volume,
-        currentLyricLine = lyricSnapshot.lineText,
-        activeWordIndex = lyricSnapshot.activeWordIndex,
-        secondaryLyricLine = lyricSnapshot.secondaryText,
-        automixStatus = automixStatus,
+        estilo = skin,
+        acabado = vinylFinish,
+        datos = datos,
+        acciones = acciones,
+        fondo = fondo,
+        colorPortada = semilla,
+        estadoStudio = studio,
         pipelineInfo = pipelineInfo,
-        studioState = studioState,
         lookAheadTracks = lookAheadTracks,
-        onUpdateStudioState = { studioState = it },
-        onSwitchSkin = onSwitchSkin,
-        onMoreClick = onMoreClick,
-        onToggleLike = { viewModel.toggleLike() },
-        onPrevious = { viewModel.previous() },
-        onTogglePlayPause = { viewModel.togglePlayPause() },
-        onNext = { viewModel.next() },
-        onSeek = { fraction ->
-            if (durationMs > 0L && !uiState.isResourceLive) {
-                viewModel.seekToPosition((fraction * durationMs).toLong())
-            }
-        },
-        onVolumeChange = { newVolume ->
-            val maxAllowed = if (studioState.dac.perDeviceMemoryEnabled) {
-                studioState.dac.activeSafeCapPercent / 100f
-            } else {
-                1f
-            }
-            playerSession?.setVolume(newVolume.coerceIn(0f, maxAllowed))
-        },
-        onLyricsClick = onLyricsClick,
-        onOutputClick = onOutputClick,
-        onQueueClick = onQueueClick,
         modifier = modifier,
     )
 }

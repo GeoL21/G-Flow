@@ -1430,7 +1430,7 @@
     <!-- Translators: Dialog or notice body text for sensitive in the Backup & Restore. -->
     <string name="backup_sensitive_message">Backups contain your API keys, account credentials, authentication cookies, session tokens, and other sensitive information. Anyone with this file can access your accounts. Store it securely. Never share it.</string>
     <!-- Translators: Progress or status message for in progress in the Backup & Restore. -->
-    <string name="restore_in_progress">Restoring your backup…\nElegant will restart automatically.</string>
+    <string name="restore_in_progress">Restoring your backup…\nG-Flow will restart automatically.</string>
     <!-- Translators: Section heading for scrobbling account and behavior settings. -->
     <!-- Translators: Option or section label for not connected; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Option or section label for signed in as; retained for translation compatibility but not currently referenced by app code. %1$s is the account name. -->
@@ -3944,7 +3944,7 @@
     <!-- Translators: Imperative action label for restore in the Library and Backup & Restore. -->
     <string name="restore">Restore</string>
     <!-- Translators: Message explaining restoring backup in the Backup & Restore. -->
-    <string name="restoring_backup">Restoring your backup…\nElegant will restart automatically.</string>
+    <string name="restoring_backup">Restoring your backup…\nG-Flow will restart automatically.</string>
 
     <!-- Desktop: history -->
     <!-- Translators: Imperative action label for cannot undone; retained for translation compatibility but not currently referenced by app code. -->
@@ -4255,7 +4255,7 @@
     <!-- Translators: Imperative action label for sign in before spotify import; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Error message about unknown; retained for translation compatibility but not currently referenced by app code. -->
     <!-- Translators: Label for filename in the Backup & Restore. -->
-    <string name="backup_filename_prefix" translatable="false">elegant-backup</string>
+    <string name="backup_filename_prefix" translatable="false">g-flow-backup</string>
     <!-- Translators: Imperative action label for create backup countdown in the Backup & Restore. %1$d is the seconds remaining before backup creation. -->
     <string name="create_backup_countdown">Create backup (%1$d)</string>
 
@@ -5646,4 +5646,44 @@
     <string name="gflow_status_automix_crossfade">Automix · crossfading in %1$d s</string>
     <string name="gflow_status_automix_analyzing">Automix · analyzing both tracks…</string>
     <string name="local_track_count_one">1 track</string>
+    <string name="gflow_style_title">Player style</string>
+    <string name="gflow_style_change">Change style</string>
+    <string name="gflow_style_cover">Full cover</string>
+    <string name="gflow_style_poster">Arc poster</string>
+    <string name="gflow_style_pixel">Expressive Pixel</string>
+    <string name="gflow_style_vinyl">Vinyl</string>
+    <string name="gflow_style_art_disc">Art disc</string>
+    <string name="gflow_style_classic">Classic</string>
+    <string name="gflow_style_other">Other styles</string>
+    <string name="gflow_style_finish">Vinyl finish</string>
+    <string name="gflow_finish_artwork">Cover color</string>
+    <string name="gflow_finish_gold">Metallic gold</string>
+    <string name="gflow_finish_black">Black vinyl</string>
+    <string name="gflow_finish_crimson">Crimson</string>
+    <string name="gflow_finish_violet">Neon violet</string>
+    <string name="gflow_finish_amber">Translucent amber</string>
+    <string name="gflow_swipe_cover">Swipe the cover to change song</string>
+    <string name="gflow_player_lyrics">Lyrics</string>
+    <string name="gflow_player_output">Output</string>
+    <string name="gflow_player_queue">Queue</string>
+    <string name="gflow_output_title">Audio output</string>
+    <string name="gflow_output_change">Change device</string>
+    <string name="gflow_song_progress">Song progress</string>
+    <string name="gflow_lyrics_none">This song has no lyrics</string>
+    <string name="gflow_lyrics_loading">Looking for lyrics…</string>
+    <string name="gflow_album_name">Album: %1$s</string>
+    <string name="gflow_next_song">Next: %1$s</string>
+    <string name="gflow_live">LIVE</string>
+    <string name="gflow_studio">Studio</string>
+    <string name="gflow_studio_description">Sound effects and turntable</string>
+    <string name="gflow_ab_repeat">Repeat A-B</string>
+    <string name="gflow_ab_off">Tap to mark the start (A)</string>
+    <string name="gflow_ab_start">Start at %1$s · tap to mark the end (B)</string>
+    <string name="gflow_ab_on">From %1$s to %2$s · tap to remove</string>
+    <string name="gflow_automix">Automix</string>
+    <string name="gflow_automix_idle">Waiting for playback</string>
+    <string name="gflow_audio_path">Audio path</string>
+    <string name="gflow_downloading">Downloading</string>
+    <string name="gflow_downloaded">Downloaded</string>
+    <string name="gflow_already_downloaded">Already downloaded. To remove it, use the three dots.</string>
 </resources>

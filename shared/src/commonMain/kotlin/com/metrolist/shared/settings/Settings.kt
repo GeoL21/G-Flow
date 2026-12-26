@@ -216,6 +216,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import com.metrolist.shared.ui.player.rechord.MetroChordPlayerSkin
+import com.metrolist.shared.ui.player.rechord.VinylDiscFinish
 import kotlin.enums.enumEntries
 import kotlin.properties.PropertyDelegateProvider
 import kotlin.properties.ReadWriteProperty
@@ -614,6 +616,11 @@ class Settings(
 
     /** G-Flow: ya se encendieron una vez las actualizaciones que la 1.0.0 dejó apagadas. */
     var gflowActualizacionesReactivadas by preference(false)
+
+    // G-Flow: estilo del reproductor, acabado del vinilo y deslizar la portada para cambiar de canción.
+    var gflowPlayerSkin by preference(MetroChordPlayerSkin.COVER)
+    var gflowVinylFinish by preference(VinylDiscFinish.ARTWORK)
+    var gflowSwipeCover by preference(true)
     var updateChannel by preference("")
     var installedNightlyDigest by preference("")
     var lastUpdateCheckTimestamp by preference(0L)
