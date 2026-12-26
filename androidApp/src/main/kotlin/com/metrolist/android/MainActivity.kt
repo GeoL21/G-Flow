@@ -66,6 +66,7 @@ import com.metrolist.android.playback.prefetchIncomingAudio
 import com.metrolist.android.playback.resolveIncomingPlaybackSong
 import com.metrolist.android.playback.toAndroidContentHints
 import com.metrolist.android.ui.IncomingDestination
+import com.metrolist.android.ui.LectoresPantalla
 import com.metrolist.android.ui.MetrolistApp
 import com.metrolist.android.ui.screens.settings.DiscordLoginFlow
 import com.metrolist.android.ui.theme.MetrolistTheme
@@ -146,6 +147,7 @@ class MainActivity : ComponentActivity() {
         // G-Flow: Compose no le manda a "Content Capture" (funciones inteligentes del sistema) el
         // contenido de la pantalla cada 100 ms; en el scroll costaba un cuadro perdido cada vez.
         ContentCaptureManager.isEnabled = false
+        LectoresPantalla.revisar(this)
         val app = application as App
         val recovery = app.recovery
         val startedAt = SystemClock.elapsedRealtime()

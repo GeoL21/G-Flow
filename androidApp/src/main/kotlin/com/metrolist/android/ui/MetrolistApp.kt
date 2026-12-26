@@ -394,6 +394,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -514,7 +515,7 @@ fun MetrolistApp(
                 )
             }
 
-        RitmoAccesibilidad()
+        VigilarLectoresPantalla()
 
         val currentRoute = navigationState.backStacks[navigationState.topLevelRoute]?.last()
         val startupPresentation = LocalStartupPresentation.current
@@ -971,13 +972,19 @@ fun MetrolistApp(
         val overscrollFactory = remember { RubberBandOverscrollFactory() }
 
         var tvAppHasFocus by remember { mutableStateOf(false) }
+        // G-Flow: funciones siempre iguales. Son valores estáticos: si cambian (y cambiaban cada vez que la
+        // barra aparecía o se ocultaba) Compose rehace la app entera, incluido el reproductor.
+        val enfocarBarraTv by rememberUpdatedState {
+            shouldShowNavigationBar && useNavigationRail &&
+                runCatching { selectedRailFocusRequester.requestFocus() }.getOrDefault(false)
+        }
+        val tvTieneFoco = remember { { tvAppHasFocus } }
+        val respaldoFocoTv = remember { { enfocarBarraTv() } }
         NavigationContentProvider(
             miniPlayerContentInset,
-            LocalTvAppHasFocus provides { tvAppHasFocus },
-            LocalTvNavigationFocusFallback provides {
-                shouldShowNavigationBar && useNavigationRail &&
-                    runCatching { selectedRailFocusRequester.requestFocus() }.getOrDefault(false)
-            },
+            { navigationVisibilityProgress.value != if (shouldShowNavigationBar) 1f else 0f },
+            LocalTvAppHasFocus provides tvTieneFoco,
+            LocalTvNavigationFocusFallback provides respaldoFocoTv,
             LocalOverscrollFactory provides overscrollFactory,
             LocalNavigator provides navigator,
             LocalNavigationContainerState provides navigator.state.containers,
@@ -1753,7 +1760,7 @@ fun MetrolistApp(
                                                             com.metrolist.shared.ui.navigation.NavigationBackHandler(
                                                                 enabled = navigator.canGoBack && navigationState.currentRoute == navigationState.topLevelRoute,
                                                             ) { onBack() }
-                                                            val pestanas = rememberEntradaPestanas(navigationState, navEntryProvider)
+                                                            val pestanas = rememberEntradaPestanas(navigationState)
                                                             val sceneState =
                                                                 rememberSceneState(
                                                                     entries =
@@ -1779,6 +1786,13 @@ fun MetrolistApp(
                                                                 state = backState,
                                                                 onBackCancelled = { input.cancelBack() },
                                                                 onBackCompleted = onBack,
+                                                            )
+                                                            CapaPestanas(
+                                                                navigationState = navigationState,
+                                                                entryProvider = navEntryProvider,
+                                                                sceneState = sceneState,
+                                                                gesto = backState.transitionState,
+                                                                modifier = if (useDesktopUi) Modifier.widthIn(max = DesktopContentMaxWidth) else Modifier,
                                                             )
                                                             NavDisplay(
                                                                 sceneState = sceneState,
@@ -2929,20 +2943,39 @@ fun getEntryProvider(
                     requestInitialFocus = !route.isVisibleNavigationScreen(),
                     hasFocusableContent = route != Screen.EasterEgg,
                 ) {
-                    NavigationDestination(route as Screen, LocalNavAnimatedContentScope.current) { entry.Content() }
+                    // G-Flow: las pestañas viven debajo de NavDisplay y traen su propio alcance de animación.
+                    val alcance = LocalAlcancePestanas.current ?: LocalNavAnimatedContentScope.current
+                    NavigationDestination(route as Screen, alcance) { entry.Content() }
                 }
             }
         }
     }
 
+private val INSET_ASENTADO = 60.milliseconds
+
 @Composable
 private fun NavigationContentProvider(
     miniPlayerInset: () -> Dp,
+    enMovimiento: () -> Boolean,
     vararg values: ProvidedValue<*>,
     content: @Composable () -> Unit,
 ) {
+    // G-Flow: el espacio inferior cambia una vez, cuando la barra ya se asentó. Seguirlo cuadro a cuadro
+    // rehacía todas las pantallas mientras se deslizaban.
+    val insetActual by rememberUpdatedState(miniPlayerInset)
+    val moviendose by rememberUpdatedState(enMovimiento)
+    var inset by remember { mutableStateOf(androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { miniPlayerInset() }) }
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { if (moviendose()) null else insetActual() }
+            .collectLatest { nuevo ->
+                if (nuevo != null) {
+                    delay(INSET_ASENTADO)
+                    inset = nuevo
+                }
+            }
+    }
     CompositionLocalProvider(
-        LocalMiniPlayerBottomInset provides miniPlayerInset(),
+        LocalMiniPlayerBottomInset provides inset,
         *values,
     ) { NavSharedTransitionLayout(content = content) }
 }

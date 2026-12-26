@@ -17,8 +17,14 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.carousel.CarouselItemDrawInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -173,7 +179,9 @@ fun Modifier.albumArtworkTransition(
         } else {
             Modifier
         }
-    if (containers?.elementPattern != NavigationPattern.Expressive) {
+    // G-Flow: derivado y por portada; antes todas las tarjetas a la vista se rehacían en cada cambio de pantalla.
+    val vuela by remember(containers, key) { derivedStateOf { containers?.vuelaPortada(key) == true } }
+    if (!vuela) {
         return then(visibilityModifier).clip(RoundedCornerShape(cornerRadius))
     }
     val other = if (role == AlbumArtworkRole.Card) AlbumArtworkRole.Header else AlbumArtworkRole.Card
@@ -191,10 +199,22 @@ fun Modifier.albumArtworkTransition(
     val overlayClip = remember(overlay) { ScrollContainerOverlayClip(overlay) }
     overlayClip.carouselItem = carouselItem
     overlayClip.cornerRadius = { radius.value }
+    // La portada grande se une un cuadro después de entrar, con su página aún fuera de la pantalla: si coincide
+    // con la tarjeta como destino, Compose mezcla las dos posiciones y el vuelo sale desde otro sitio.
+    var lista by remember {
+        mutableStateOf(role == AlbumArtworkRole.Card || visibility.transition.currentState == EnterExitState.Visible)
+    }
+    LaunchedEffect(Unit) {
+        if (!lista) {
+            withFrameNanos { }
+            lista = true
+        }
+    }
     return then(visibilityModifier)
         .onPlaced { overlayClip.element = it }
-        .expressiveNavigationElement(key, RoundedCornerShape(cornerRadius), overlayClip)
+        .expressiveNavigationElement(key, RoundedCornerShape(cornerRadius), overlayClip) { lista }
         .graphicsLayer {
+            alpha = if (lista) 1f else 0f
             shape = RoundedCornerShape(radius.value)
             this.clip = true
         }

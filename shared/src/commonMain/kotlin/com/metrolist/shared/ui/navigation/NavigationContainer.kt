@@ -77,6 +77,13 @@ class NavigationContainerState {
         }
 }
 
+/** Si esta portada es la que vuela en el cambio de pantalla actual, y no cualquier otra tarjeta. */
+internal fun NavigationContainerState.vuelaPortada(key: String): Boolean {
+    val edge = change ?: return false
+    val album = (if (edge.isPop) edge.source else edge.destination) as? Screen.Album ?: return false
+    return album.artworkSource?.let { albumArtworkKey(album.id, it) } == key && elementPattern == NavigationPattern.Expressive
+}
+
 val LocalNavigationContainerState = staticCompositionLocalOf<NavigationContainerState?> { null }
 val LocalNavigationRoute = staticCompositionLocalOf<Screen?> { null }
 

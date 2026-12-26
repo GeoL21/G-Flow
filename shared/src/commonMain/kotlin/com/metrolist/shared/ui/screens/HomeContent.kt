@@ -61,10 +61,12 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -761,6 +763,8 @@ private fun HomeCarouselShelf(
 ) {
     val imageSize = CarouselItemSize
     val state = rememberCarouselState { shelf.items.size }
+    val primero = remember(state) { state.currentItem }
+    val completa = rememberSegundoCuadro()
     DesktopHorizontalScrollControls(state) {
         // Material 3 1.13 defaults to one item per fling; keep momentum with snapping.
         val carouselFling = CarouselDefaults.multiBrowseFlingBehavior(state)
@@ -777,6 +781,8 @@ private fun HomeCarouselShelf(
                     .clip(RoundedCornerShape(CarouselItemCornerRadius))
                     .carouselScroll(state, carouselFling),
         ) { index ->
+            // El primero le da el alto a la fila; los demás llegan un cuadro después.
+            if (index != primero && !completa.value) return@HorizontalMultiBrowseCarousel
             val item = shelf.items[index]
             CarouselItem(
                 item,
@@ -1018,6 +1024,20 @@ private fun HomeMoodsShelf(
     }
 }
 
+/**
+ * G-Flow: una sección pesada se arma en dos cuadros en vez de uno. Primero lo que está al frente y, en el
+ * cuadro siguiente, el resto. Como Inicio la prepara antes de que llegue a la pantalla, no se nota.
+ */
+@Composable
+private fun rememberSegundoCuadro(): State<Boolean> {
+    val listo = remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        listo.value = true
+    }
+    return listo
+}
+
 @Composable
 private fun HomeGallery(
     shelf: HomeShelf,
@@ -1033,7 +1053,13 @@ private fun HomeGallery(
     val galleryModifier =
         Modifier.fillMaxWidth().height(rowHeight * rows + rowSpacing * (rows - 1)).clipToBounds()
     val contentPadding = PaddingValues(horizontal = if (isWide) 24.dp else GridScreenPadding)
-    val pageContent: @Composable (Int) -> Unit = { page ->
+    val completa = rememberSegundoCuadro()
+    val pageContent: @Composable (Int, Boolean) -> Unit = pagina@{ page, alFrente ->
+        if (!alFrente && !completa.value) {
+            // El alto de la galería es fijo: el hueco no mueve nada.
+            Spacer(Modifier.width(itemWidth))
+            return@pagina
+        }
         Column(Modifier.width(itemWidth), verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
             repeat(rows) { row ->
                 val index = page * rows + row
@@ -1055,13 +1081,14 @@ private fun HomeGallery(
                 modifier = galleryModifier.carouselScroll(state),
             ) {
                 items(pageCount, key = { page -> shelf.items[page * rows].homeKey(shelf.key, page * rows) }) { page ->
-                    pageContent(page)
+                    pageContent(page, true)
                 }
             }
         }
         return
     }
     val state = rememberPagerState { pageCount }
+    val primera = remember(state) { state.currentPage }
     val flingBehavior = PagerDefaults.flingBehavior(state, pagerSnapDistance = PagerSnapDistance.atMost(pageCount))
     HorizontalPager(
         state = state,
@@ -1073,7 +1100,7 @@ private fun HomeGallery(
         contentPadding = contentPadding,
         modifier = galleryModifier.carouselScroll(state, flingBehavior),
     ) { page ->
-        pageContent(page)
+        pageContent(page, page == primera)
     }
 }
 

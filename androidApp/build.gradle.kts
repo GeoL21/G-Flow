@@ -20,6 +20,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.testing.Test
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.w3c.dom.Element
@@ -176,6 +177,42 @@ abstract class NavDisplayZIndexFallback : AsmClassVisitorFactory<Instrumentation
 
     override fun isInstrumentable(classData: ClassData): Boolean =
         classData.className.startsWith("androidx.navigation3.ui.NavDisplayKt__NavDisplayKt")
+}
+
+// G-Flow: con cualquier servicio de accesibilidad encendido, Compose recorre toda la pantalla en cada cuadro
+// del scroll para avisarle, aunque ese servicio no lea el contenido. isEnabled() pasa a preguntar primero si
+// alguien lo lee (LectoresPantalla). Si Compose cambia por dentro, esto no coincide y todo queda como venía.
+abstract class ComposeSinLectores : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun createClassVisitor(
+        classContext: ClassContext,
+        nextClassVisitor: ClassVisitor,
+    ): ClassVisitor =
+        object : ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
+            override fun visitMethod(
+                access: Int,
+                name: String?,
+                descriptor: String?,
+                signature: String?,
+                exceptions: Array<out String>?,
+            ): MethodVisitor {
+                val original = super.visitMethod(access, name, descriptor, signature, exceptions)
+                if (name?.startsWith("isEnabled") != true || descriptor != "()Z") return original
+                return object : MethodVisitor(Opcodes.ASM9, original) {
+                    override fun visitCode() {
+                        super.visitCode()
+                        val seguir = Label()
+                        super.visitMethodInsn(Opcodes.INVOKESTATIC, "com/metrolist/android/ui/LectoresPantalla", "hay", "()Z", false)
+                        super.visitJumpInsn(Opcodes.IFNE, seguir)
+                        super.visitInsn(Opcodes.ICONST_0)
+                        super.visitInsn(Opcodes.IRETURN)
+                        super.visitLabel(seguir)
+                    }
+                }
+            }
+        }
+
+    override fun isInstrumentable(classData: ClassData): Boolean =
+        classData.className == "androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat"
 }
 
 plugins {
@@ -421,6 +458,7 @@ androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(generateAndroidStrings, GenerateAndroidStringsTask::outputDirectory)
         variant.instrumentation.transformClassesWith(NavDisplayZIndexFallback::class.java, InstrumentationScope.ALL) {}
+        variant.instrumentation.transformClassesWith(ComposeSinLectores::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS)
     }
 }

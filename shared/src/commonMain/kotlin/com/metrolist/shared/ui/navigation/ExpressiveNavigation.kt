@@ -13,7 +13,10 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
@@ -68,15 +71,25 @@ internal fun Modifier.expressiveNavigationElement(
     key: String,
     shape: Shape,
     overlayClip: SharedTransitionScope.OverlayClip? = null,
+    habilitado: () -> Boolean = { true },
 ): Modifier {
     val scope = LocalNavSharedTransitionScope.current ?: return this
     val visibility = LocalNavVisibilityScope.current ?: return this
     val state = LocalNavigationContainerState.current
-    if (state?.elementPattern != NavigationPattern.Expressive || !rememberNavigationMotion().enabled) return this
+    val expresivo by remember(state) { derivedStateOf { state?.elementPattern == NavigationPattern.Expressive } }
+    if (!expresivo || !rememberNavigationMotion().enabled) return this
     val spatial = Motion.scheme.defaultSpatialSpec<Rect>()
+    val habilitadoActual by rememberUpdatedState(habilitado)
+    val config =
+        remember {
+            object : SharedTransitionScope.SharedContentConfig {
+                override val SharedTransitionScope.SharedContentState.isEnabled: Boolean
+                    get() = habilitadoActual()
+            }
+        }
     return with(scope) {
         sharedElement(
-            rememberSharedContentState(key),
+            rememberSharedContentState(key, config),
             animatedVisibilityScope = visibility,
             boundsTransform = BoundsTransform { _, _ -> spatial },
             clipInOverlayDuringTransition = overlayClip ?: OverlayClip(shape),
