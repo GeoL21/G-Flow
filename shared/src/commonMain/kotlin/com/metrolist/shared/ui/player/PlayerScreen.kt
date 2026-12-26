@@ -2547,7 +2547,6 @@ fun PlayerScreen(
                             playbackResource = playbackResource,
                             descarga = platform.songDownload(remember(currentSong) { currentSong?.toSongItem() }),
                             studio = elegantStudio,
-                            outputDeviceName = outputDeviceName,
                             onVolumeChange = onElegantVolumeChange,
                             onPalette = { palette, artworkColor ->
                                 elegantPalette = palette

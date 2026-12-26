@@ -2702,7 +2702,6 @@
     <string name="gflow_ab_on">De %1$s a %2$s · toca para quitarlo</string>
     <string name="gflow_automix">Automix</string>
     <string name="gflow_automix_idle">En espera de reproducción</string>
-    <string name="gflow_audio_path">Ruta de audio</string>
     <string name="gflow_downloading">Descargando</string>
     <string name="gflow_downloaded">Descargada</string>
     <string name="gflow_already_downloaded">Ya está descargada. Para eliminarla usa los tres puntos.</string>

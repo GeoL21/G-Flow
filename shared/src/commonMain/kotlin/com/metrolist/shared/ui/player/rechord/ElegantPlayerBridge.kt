@@ -83,78 +83,6 @@ fun formatElegantTime(ms: Long): String {
     return "$minutes:$secStr"
 }
 
-/**
- * Builds realistic live AudioPipelineInfo from Elegant's current track/radio state.
- */
-fun buildElegantPipelineInfo(
-    isLiveRadio: Boolean,
-    isLocalFile: Boolean,
-    outputDeviceName: String?,
-): AudioPipelineInfo {
-    val resolvedDevice = outputDeviceName?.takeIf { it.isNotBlank() } ?: "This phone"
-    return when {
-        isLiveRadio -> AudioPipelineInfo(
-            source = "Radio en vivo (Radio-Browser)",
-            format = "AAC / MP3",
-            bitDepth = 16,
-            sampleRateHz = 44_100,
-            bitrateKbps = 128,
-            channelsLabel = "Estéreo",
-            decoderName = "c2.android.aac.decoder",
-            decoderFormat = "Float32",
-            resamplerStatus = "Live Stream · Handled by Android",
-            outputDeviceLabel = resolvedDevice,
-            outputBadge = "Live Radio Stream",
-            fidelityScore = 78,
-            qualityTitle = "Live Broadcast",
-            qualitySubtitle = "Streaming radio · Handled by Android",
-            losslessBadgeText = "Radio en vivo · motor de audio de G-Flow",
-            isLossless = false,
-            isLiveRadio = true,
-        )
-
-        isLocalFile -> AudioPipelineInfo(
-            source = "Local Storage",
-            format = "FLAC",
-            bitDepth = 24,
-            sampleRateHz = 48_000,
-            bitrateKbps = 1634,
-            channelsLabel = "Estéreo",
-            decoderName = "c2.android.flac.decoder",
-            decoderFormat = "Float32",
-            resamplerStatus = "Original rate · Handled by Android",
-            outputDeviceLabel = resolvedDevice,
-            outputBadge = "High-Precision Wired",
-            fidelityScore = 100,
-            qualityTitle = "Original Quality",
-            qualitySubtitle = "Original quality · Handled by Android",
-            losslessBadgeText = "Audio sin pérdida de alta resolución",
-            isLossless = true,
-            isLiveRadio = false,
-        )
-
-        else -> AudioPipelineInfo(
-            source = "YouTube Music (InnerTubeX)",
-            format = "OPUS",
-            bitDepth = 24,
-            sampleRateHz = 48_000,
-            bitrateKbps = 256,
-            channelsLabel = "Estéreo",
-            decoderName = "c2.android.opus.decoder",
-            decoderFormat = "Float32",
-            resamplerStatus = "48 kHz Native · Handled by Android",
-            outputDeviceLabel = resolvedDevice,
-            outputBadge = "High-Precision Stream",
-            fidelityScore = 92,
-            qualityTitle = "High Quality",
-            qualitySubtitle = "InnerTubeX high-bitrate stream · Handled by Android",
-            losslessBadgeText = "Audio de alta resolución",
-            isLossless = false,
-            isLiveRadio = false,
-        )
-    }
-}
-
 /** Línea activa y las dos que siguen; antes de la primera línea muestra las primeras. */
 internal fun letraEn(
     letra: List<LyricsEntry>,
@@ -195,7 +123,6 @@ internal fun ElegantPlayerHost(
     playbackResource: PlaybackResource?,
     descarga: PlayerDownload?,
     studio: EstadoStudio,
-    outputDeviceName: String?,
     onVolumeChange: (Float) -> Unit,
     onPalette: (ReChordPalette, Color) -> Unit,
     onSwitchSkin: () -> Unit,
@@ -262,18 +189,7 @@ internal fun ElegantPlayerHost(
     SideEffect { onPalette(paleta, semilla) }
 
     val recurso = playbackResource?.takeIf { it.videoId == currentSong?.id }
-    val isLocalFile = currentSong?.id?.startsWith("local:") == true
     val calidad = remember(recurso) { recurso?.let { calidadCorta(it.codecs, it.mimeType, it.bitrate) } }
-    val pipelineInfo =
-        remember(isLive, isLocalFile, outputDeviceName, recurso) {
-            val base = buildElegantPipelineInfo(isLive, isLocalFile, outputDeviceName)
-            // Donde se conoce el dato real, manda sobre el texto fijo de Elegant.
-            base.copy(
-                format = calidadCorta(recurso?.codecs, recurso?.mimeType, null) ?: base.format,
-                bitrateKbps = recurso?.bitrate?.takeIf { it >= 1000 }?.div(1000) ?: base.bitrateKbps,
-                sampleRateHz = recurso?.sampleRate?.takeIf { it > 0 } ?: base.sampleRateHz,
-            )
-        }
     val lookAheadTracks =
         remember(currentSong?.id, currentSong?.title, uiState.isPlaying) {
             listOfNotNull(
@@ -343,7 +259,6 @@ internal fun ElegantPlayerHost(
         fondo = fondo,
         colorPortada = semilla,
         estadoStudio = studio,
-        pipelineInfo = pipelineInfo,
         lookAheadTracks = lookAheadTracks,
         modifier = modifier,
     )

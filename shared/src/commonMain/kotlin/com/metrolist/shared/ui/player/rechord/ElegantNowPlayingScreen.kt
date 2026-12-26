@@ -65,7 +65,6 @@ private const val ESCALA_ENTRADA = 0.9f
 class EstadoStudio {
     var studio by mutableStateOf(ReChordStudioState())
     var verStudio by mutableStateOf(false)
-    var verRuta by mutableStateOf(false)
     var verEcualizador by mutableStateOf(false)
 
     /** Marca A, luego B, y la tercera vez quita la repetición. */
@@ -90,7 +89,6 @@ internal fun ElegantNowPlayingScreen(
     fondo: FondoCalculado?,
     colorPortada: Color,
     estadoStudio: EstadoStudio,
-    pipelineInfo: AudioPipelineInfo,
     lookAheadTracks: List<LookAheadTrackStatus>,
     modifier: Modifier = Modifier,
 ) {
@@ -174,9 +172,6 @@ internal fun ElegantNowPlayingScreen(
             )
         }
 
-        if (estadoStudio.verRuta) {
-            AudioPipelineDialog(info = pipelineInfo, onDismiss = { estadoStudio.verRuta = false })
-        }
         if (estadoStudio.verStudio) {
             ReChordAudioStudioDialog(
                 studioState = estadoStudio.studio,

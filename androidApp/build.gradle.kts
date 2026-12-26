@@ -1,14 +1,18 @@
 @file:Suppress("UnstableApiUsage")
 
+import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.instrumentation.AsmClassVisitorFactory
 import com.android.build.api.instrumentation.ClassContext
 import com.android.build.api.instrumentation.ClassData
 import com.android.build.api.instrumentation.FramesComputationMode
 import com.android.build.api.instrumentation.InstrumentationParameters
 import com.android.build.api.instrumentation.InstrumentationScope
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -28,6 +32,7 @@ import org.w3c.dom.Node
 import java.util.Locale
 import java.util.Properties
 import java.util.zip.ZipFile
+import javax.inject.Inject
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
@@ -293,7 +298,7 @@ android {
         applicationId = "com.geol.gflow"
         minSdk = 24
         targetSdk = 37
-        versionCode = 163
+        versionCode = 164
         versionName = appVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -454,8 +459,48 @@ val generateAndroidStrings =
         outputDirectory.set(layout.buildDirectory.dir("generated/androidStrings/res"))
     }
 
+// Los recursos de Python van fuera de lib/, así que abiFilters no quita los de emulador (x86_64).
+// Idea y tarea de Elegant Disc (darwinsin822, GPL-3.0). El inventario build.json se ajusta a lo que queda.
+@CacheableTask
+abstract class QuitarPythonDeEmulador : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val entrada: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val salida: DirectoryProperty
+
+    @get:Inject
+    abstract val archivos: FileSystemOperations
+
+    @TaskAction
+    fun quitar() {
+        val indice = "chaquopy/build.json"
+        val datos = JsonSlurper().parse(entrada.file(indice).get().asFile) as Map<*, *>
+        val recursos = datos["assets"] as Map<*, *>
+        val sobran =
+            recursos.keys.map { it.toString() }
+                .filter { it.startsWith("bootstrap-native/x86_64/") || it.endsWith("-x86_64.imy") }
+                .toSet()
+        archivos.sync {
+            from(entrada)
+            into(salida)
+            exclude(sobran.map { "chaquopy/$it" })
+        }
+        val nuevo = datos.entries.associate { it.key.toString() to it.value }.toMutableMap()
+        nuevo["assets"] = recursos.filterKeys { it.toString() !in sobran }
+        salida.file(indice).get().asFile.writeText(JsonOutput.toJson(nuevo))
+    }
+}
+
 androidComponents {
     onVariants { variant ->
+        if (variant.buildType == "release") {
+            val sinEmulador = tasks.register<QuitarPythonDeEmulador>("quitarPythonDeEmuladorRelease")
+            variant.artifacts.use(sinEmulador)
+                .wiredWithDirectories(QuitarPythonDeEmulador::entrada, QuitarPythonDeEmulador::salida)
+                .toTransform(SingleArtifact.ASSETS)
+        }
         variant.sources.res?.addGeneratedSourceDirectory(generateAndroidStrings, GenerateAndroidStringsTask::outputDirectory)
         variant.instrumentation.transformClassesWith(NavDisplayZIndexFallback::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(ComposeSinLectores::class.java, InstrumentationScope.ALL) {}

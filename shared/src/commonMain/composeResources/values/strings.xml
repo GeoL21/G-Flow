@@ -5682,7 +5682,6 @@
     <string name="gflow_ab_on">From %1$s to %2$s · tap to remove</string>
     <string name="gflow_automix">Automix</string>
     <string name="gflow_automix_idle">Waiting for playback</string>
-    <string name="gflow_audio_path">Audio path</string>
     <string name="gflow_downloading">Downloading</string>
     <string name="gflow_downloaded">Downloaded</string>
     <string name="gflow_already_downloaded">Already downloaded. To remove it, use the three dots.</string>

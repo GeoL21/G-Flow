@@ -11,7 +11,6 @@ import com.metrolist.shared.generated.resources.gflow_ab_off
 import com.metrolist.shared.generated.resources.gflow_ab_on
 import com.metrolist.shared.generated.resources.gflow_ab_repeat
 import com.metrolist.shared.generated.resources.gflow_ab_start
-import com.metrolist.shared.generated.resources.gflow_audio_path
 import com.metrolist.shared.generated.resources.gflow_automix
 import com.metrolist.shared.generated.resources.gflow_automix_idle
 import com.metrolist.shared.generated.resources.gflow_status_automix_analyzing
@@ -85,12 +84,5 @@ internal fun accionesMenuGFlow(
                 },
             enabled = false,
         ) {},
-        PlayerMenuAction(
-            icon = MetrolistIcons.Outlined.Equalizer,
-            title = stringResource(Res.string.gflow_audio_path),
-        ) {
-            cerrarMenu()
-            studio.verRuta = true
-        },
     )
 }
