@@ -6,6 +6,8 @@
 
 package com.metrolist.android.ui
 
+import kotlinx.coroutines.delay
+import com.metrolist.android.LocalMiniPlayerBottomInset
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -51,6 +53,7 @@ import androidx.navigation3.scene.SceneState
 import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.NavigationEventTransitionState.InProgress
 import com.metrolist.shared.ui.motion.Motion
+import com.metrolist.shared.ui.motion.trasArmar
 import com.metrolist.shared.ui.navigation.LocalRootContentActive
 import com.metrolist.shared.ui.navigation.NavigationState
 import com.metrolist.shared.ui.navigation.Screen
@@ -59,6 +62,8 @@ import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 private const val CLAVE_PESTANAS = "gflow_pestanas"
 private const val ALFA_INICIAL = 0.85f
 private const val GESTO_MS = 300
+private const val DESPERTAR_MS = 250L
+private const val ESPACIO_MS = 600L
 
 /** Alcance de animación de las pestañas, que viven debajo de NavDisplay y no dentro de él. */
 internal val LocalAlcancePestanas = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
@@ -116,16 +121,30 @@ internal fun CapaPestanas(
     val salida =
         transicion.animateFloat(
             transitionSpec = {
-                if (arrastrando) tween(GESTO_MS, easing = LinearEasing) else Motion.pushPop(Motion.THRESHOLD_SCALE_ALPHA)
+                if (arrastrando) tween(GESTO_MS, easing = LinearEasing) else Motion.pushPop(Motion.THRESHOLD_SCALE_ALPHA).trasArmar()
             },
             label = "salidaPestanas",
         ) { if (it == EnterExitState.Visible) 0f else 1f }
     val visible = estado.currentState == EnterExitState.Visible || estado.targetState == EnterExitState.Visible
-    // La pestaña se entera de que se ocultó o volvió cuando la animación ya terminó: ese aviso la hace
-    // recomponerse, y en pleno movimiento costaba varios cuadros.
-    val asentada = estado.currentState == EnterExitState.Visible
+    // La pestaña se entera de que se ocultó cuando la animación terminó, y de que volvió un momento
+    // después, ya quieta: ese aviso la hace recomponerse y en movimiento costaba varios cuadros.
+    val quieta = estado.currentState == EnterExitState.Visible
+    var asentada by remember { mutableStateOf(quieta) }
+    LaunchedEffect(quieta) {
+        if (quieta && !asentada) delay(DESPERTAR_MS)
+        asentada = quieta
+    }
+    // El espacio inferior de los detalles es otro (sin barra). Las pestañas conservan el suyo.
+    val espacio = LocalMiniPlayerBottomInset.current
+    var espacioPestanas by remember { mutableStateOf(espacio) }
+    LaunchedEffect(alFrente, espacio) {
+        if (alFrente) {
+            delay(ESPACIO_MS)
+            espacioPestanas = espacio
+        }
+    }
 
-    CompositionLocalProvider(LocalAlcancePestanas provides alcance) {
+    CompositionLocalProvider(LocalAlcancePestanas provides alcance, LocalMiniPlayerBottomInset provides espacioPestanas) {
         Box(
             modifier.fillMaxSize().graphicsLayer {
                 translationX = -size.width / 3f * salida.value
@@ -159,7 +178,8 @@ private fun PestanasVivas(
             val ciclo = rememberLifecycleOwner(maxLifecycle = if (activa) Lifecycle.State.RESUMED else Lifecycle.State.CREATED)
             CompositionLocalProvider(LocalLifecycleOwner provides ciclo, LocalRootContentActive provides activa) {
                 estados.SaveableStateProvider(raiz.toString()) {
-                    Pestana(elegida = elegida, visible = elegida && visible, activa = elegida && alFrente, primera = armadas.size == 1) {
+                    // La elegida sigue medida y en su sitio debajo del detalle (transparente): volver no la recoloca.
+                    Pestana(elegida = elegida, visible = elegida, activa = elegida && alFrente, primera = armadas.size == 1) {
                         entrada.Content()
                     }
                 }

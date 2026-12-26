@@ -9,6 +9,10 @@
 
 package com.metrolist.shared.ui.navigation
 
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuite
+import androidx.compose.ui.layout.Layout
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.core.animateFloatAsState
 import com.metrolist.shared.ui.motion.Motion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -313,6 +317,10 @@ fun <T> AdaptiveNavigationScaffold(
     isEditing: Boolean = false,
     onReorderFinished: ((List<T>) -> Unit)? = null,
     onToggleVisibility: ((T) -> Unit)? = null,
+    // G-Flow: si se indica, la barra inferior va encima del contenido (que no cambia de tamaño) y aquí se
+    // avisa su alto. El contenido debe dejarle sitio.
+    onDockedNavigationHeight: ((Dp) -> Unit)? = null,
+    dockedNavigationColor: Color = containerColor,
     content: @Composable () -> Unit,
 ) {
     val visibleItems = if (isEditing) items else items.filter { it.visible }
@@ -344,13 +352,16 @@ fun <T> AdaptiveNavigationScaffold(
         }
     }
 
+    val floatingBar = floatingNavigation && navigationSuiteType.isNavigationBar
+    val dockedBar = onDockedNavigationHeight != null && !floatingBar && navigationSuiteType.isNavigationBar
+    val scaffoldNavigationVisible = navigationVisible || dockedBar
     val state =
         rememberNavigationSuiteScaffoldState(
-            if (navigationVisible) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden,
+            if (scaffoldNavigationVisible) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden,
         )
-    LaunchedEffect(navigationVisible) {
+    LaunchedEffect(scaffoldNavigationVisible) {
         state.snapTo(
-            if (navigationVisible) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden,
+            if (scaffoldNavigationVisible) NavigationSuiteScaffoldValue.Visible else NavigationSuiteScaffoldValue.Hidden,
         )
     }
 
@@ -360,9 +371,8 @@ fun <T> AdaptiveNavigationScaffold(
                 navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded ||
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
-    val floatingBar = floatingNavigation && navigationSuiteType.isNavigationBar
-    val slimBar = !floatingBar && navigationSuiteType.isShortNavigationBar
-    val customNavigation = desktopRail || floatingBar || slimBar
+    val slimBar = !floatingBar && !dockedBar && navigationSuiteType.isShortNavigationBar
+    val customNavigation = desktopRail || floatingBar || slimBar || dockedBar
     val density = LocalDensity.current
 
     // Keep the screen under one lookahead parent when navigation preferences or window size change.
@@ -400,9 +410,34 @@ fun <T> AdaptiveNavigationScaffold(
                         .fillMaxWidth()
                         .then(if (desktopRail) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier),
                 ) {
-                    Box(Modifier.fillMaxSize().then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier)) {
+                    Box(Modifier.fillMaxSize().then(if (floatingBar || slimBar || dockedBar) Modifier.clipToBounds() else Modifier)) {
                         // Custom navigation layouts use the same content color as a Material surface.
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
+                    }
+                    if (dockedBar) {
+                        BarraAcoplada(
+                            visible = navigationVisible,
+                            onAltura = onDockedNavigationHeight,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        ) {
+                            if (navigationSuiteType.isShortNavigationBar) {
+                                SlimNavigationBarContent(
+                                    items = visibleItems,
+                                    selectedKey = selectedKey,
+                                    onSelect = onSelect,
+                                    containerColor = dockedNavigationColor,
+                                    itemModifier = itemModifier,
+                                    isCompact = navigationSuiteType == NavigationSuiteType.ShortNavigationBarCompact,
+                                )
+                            } else {
+                                NavigationSuite(
+                                    navigationSuiteType = navigationSuiteType,
+                                    modifier = Modifier.background(dockedNavigationColor),
+                                    colors = navigationSuiteColors,
+                                    content = navigationItems,
+                                )
+                            }
+                        }
                     }
                     if (floatingBar) {
                         // Keep reporting zero height after the exit removes the animated bar.
@@ -654,6 +689,37 @@ private fun <T> DesktopWideNavigationRail(
                     ) {
                         navigationFooter(isSidebarExpanded)
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * G-Flow: barra inferior que se desliza en su propia capa. La de Material le cambia el alto al contenido en
+ * cada cuadro, y eso volvía a medir y rehacer la app entera mientras se abría o cerraba una pantalla.
+ * Oculta sigue armada, pero no se coloca: no se ve, no recibe toques y no existe para TalkBack.
+ */
+@Composable
+private fun BarraAcoplada(
+    visible: Boolean,
+    onAltura: (Dp) -> Unit,
+    modifier: Modifier = Modifier,
+    contenido: @Composable () -> Unit,
+) {
+    val progreso = animateFloatAsState(if (visible) 1f else 0f, Motion.button(), label = "barra")
+    val colocada by remember { derivedStateOf { progreso.value > 0f } }
+    val density = LocalDensity.current
+    Layout(
+        content = contenido,
+        modifier = modifier.fillMaxWidth().onSizeChanged { onAltura(with(density) { it.height.toDp() }) },
+    ) { medibles, limites ->
+        // Sin ancho mínimo: la barra se lo pasaría a cada botón y el primero la ocuparía entera.
+        val hijos = medibles.map { it.measure(limites.copy(minWidth = 0, minHeight = 0)) }
+        layout(limites.maxWidth, hijos.maxOfOrNull { it.height } ?: 0) {
+            if (colocada) {
+                hijos.forEach { hijo ->
+                    hijo.placeWithLayer(0, 0) { translationY = hijo.height * (1f - progreso.value) }
                 }
             }
         }

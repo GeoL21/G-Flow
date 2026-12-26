@@ -20,9 +20,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -93,6 +91,9 @@ internal fun albumArtworkOverlayBounds(
     resting: Rect,
     visible: Rect,
 ): Rect {
+    // G-Flow: mientras su página espera fuera de la pantalla no hay hueco visible al que ajustarse;
+    // recortar contra ese vacío borraba la portada los primeros cuadros del vuelo.
+    if (visible.isEmpty) return bounds
     val verticalDistance = maxOf(0f, resting.top - bounds.center.y, bounds.center.y - resting.bottom)
     val horizontalDistance = maxOf(0f, resting.left - bounds.center.x, bounds.center.x - resting.right)
     return Rect(
@@ -165,12 +166,14 @@ fun Modifier.albumArtworkTransition(
                     containers.albumArtworkVisibility.remove(key)
                 }
             }
+            if (role == AlbumArtworkRole.Header && containers?.portadaAbierta == key) containers.portadaAbierta = null
         }
     }
     val visibilityModifier =
         if (role == AlbumArtworkRole.Card) {
             Modifier.onGloballyPositioned { coordinates ->
-                if (containers != null && (containers.change == null || containers.change?.destination == route)) {
+                // Al volver, la tarjeta entra desde la izquierda y por un momento está fuera: no cuenta como oculta.
+                if (containers != null && !containers.vuelveA(key) && (containers.change == null || containers.change?.destination == route)) {
                     val root = overlay.contentCoordinates?.takeIf { it.isAttached } ?: overlay.coordinates?.takeIf { it.isAttached }
                     val bounds = root?.localBoundingBoxOf(coordinates)
                     containers.albumArtworkVisibility[key] = bounds != null && !bounds.isEmpty && carouselItem?.maskRect?.isEmpty != true
@@ -199,22 +202,21 @@ fun Modifier.albumArtworkTransition(
     val overlayClip = remember(overlay) { ScrollContainerOverlayClip(overlay) }
     overlayClip.carouselItem = carouselItem
     overlayClip.cornerRadius = { radius.value }
-    // La portada grande se une un cuadro después de entrar, con su página aún fuera de la pantalla: si coincide
-    // con la tarjeta como destino, Compose mezcla las dos posiciones y el vuelo sale desde otro sitio.
-    var lista by remember {
-        mutableStateOf(role == AlbumArtworkRole.Card || visibility.transition.currentState == EnterExitState.Visible)
-    }
-    LaunchedEffect(Unit) {
-        if (!lista) {
+    // La tarjeta y la portada grande dependen de un solo dato y cambian en el mismo cuadro. Con la animación
+    // de cada pantalla cambiaban en cuadros distintos, Compose olvidaba el punto de salida y no había vuelo.
+    // El cambio espera un cuadro para que las dos ya tengan su sitio medido.
+    val enPortada = containers?.portadaAbierta == key
+    if (role == AlbumArtworkRole.Header && containers != null) {
+        val change = containers.change
+        LaunchedEffect(change) {
             withFrameNanos { }
-            lista = true
+            containers.portadaAbierta = if (change?.isPop == true) null else key
         }
     }
     return then(visibilityModifier)
         .onPlaced { overlayClip.element = it }
-        .expressiveNavigationElement(key, RoundedCornerShape(cornerRadius), overlayClip) { lista }
+        .expressiveNavigationElement(key, RoundedCornerShape(cornerRadius), overlayClip, visible = enPortada == (role == AlbumArtworkRole.Header))
         .graphicsLayer {
-            alpha = if (lista) 1f else 0f
             shape = RoundedCornerShape(radius.value)
             this.clip = true
         }

@@ -9,6 +9,10 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.navigation.rememberPantallaAsentada
+import com.metrolist.shared.ui.motion.Motion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -181,6 +185,9 @@ fun PlaylistContent(
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
+    // G-Flow: las canciones entran con un fundido cuando la pantalla ya llegó a su sitio.
+    val asentada = rememberPantallaAsentada()
+    val aparicion = animateFloatAsState(if (asentada) 1f else 0f, Motion.fadeIn(), label = "canciones")
     val canEdit = playlist?.canEdit == true
     val onAddSong = onAddSong.takeIf { canEdit }
     val onEdit = onEdit.takeIf { canEdit }
@@ -665,7 +672,7 @@ fun PlaylistContent(
                                         )
                                     }
                                 }
-                            } else if (displayedSongs.isEmpty() && emptyContent != null) {
+                            } else if (asentada && displayedSongs.isEmpty() && emptyContent != null) {
                                 item(key = "empty") {
                                     Box(itemModifier, contentAlignment = Alignment.Center) {
                                         emptyContent()
@@ -673,7 +680,7 @@ fun PlaylistContent(
                                 }
                             }
 
-                            if (displayedSongs.isNotEmpty()) {
+                            if (asentada && displayedSongs.isNotEmpty()) {
                                 itemsIndexed(displayedSongs, key = {
                                     index,
                                     _,
@@ -686,7 +693,10 @@ fun PlaylistContent(
                                         count = displayedSongs.size,
                                         sourceIndex = displayedIndices?.get(index) ?: index,
                                         itemKey = songKeys[index],
-                                        modifier = itemModifier.padding(horizontal = CollectionHeaderHorizontalPadding),
+                                        modifier =
+                                            itemModifier
+                                                .graphicsLayer { alpha = aparicion.value }
+                                                .padding(horizontal = CollectionHeaderHorizontalPadding),
                                         currentSongId = currentSongIdState,
                                         isPlaying = isPlayingState,
                                         isDownloaded = song.id in downloadedSongIds,
@@ -704,10 +714,10 @@ fun PlaylistContent(
                                 }
                             }
 
-                            if (paginationContent != null) {
+                            if (paginationContent != null && (asentada || displayedSongs.isEmpty())) {
                                 item(key = "pagination") { paginationContent() }
                             }
-                            if (effectiveSuggestions.isNotEmpty()) {
+                            if (asentada && effectiveSuggestions.isNotEmpty()) {
                                 item(key = "suggestions_title") {
                                     Box(itemModifier) {
                                         Text(

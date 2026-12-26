@@ -51,6 +51,12 @@ class AlbumArtworkOverlayBoundsTest {
     }
 
     @Test
+    fun laPortadaNoSeBorraMientrasSuPaginaEstaFueraDeLaPantalla() {
+        val vuelo = Rect(20f, 100f, 420f, 500f)
+        assertEquals(vuelo, albumArtworkOverlayBounds(vuelo, resting.translate(2000f, 0f), Rect.Zero))
+    }
+
+    @Test
     fun settledArtworkUsesTheExactVisibleMask() {
         assertEquals(visible, albumArtworkOverlayBounds(resting, resting, visible))
     }

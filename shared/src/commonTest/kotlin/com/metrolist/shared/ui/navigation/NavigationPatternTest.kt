@@ -23,8 +23,7 @@ class NavigationPatternTest {
             containers.navigate(NavigationChange(artist, album))
             assertEquals(expected, containers.elementPattern)
             containers.navigate(NavigationChange(album, artist, isPop = true))
-            assertEquals(NavigationPattern.Default, containers.elementPattern)
-            containers.albumArtworkVisibility[key] = visible
+            // G-Flow: la tarjeta sigue armada debajo del álbum; la portada vuela de vuelta desde el primer cuadro.
             assertEquals(expected, containers.elementPattern)
         }
         containers.albumArtworkVisibility[key] = true

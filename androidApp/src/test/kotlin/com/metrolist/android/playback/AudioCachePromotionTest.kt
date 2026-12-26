@@ -80,6 +80,7 @@ class AudioCachePromotionTest {
     fun shortCleanResponseIsRejectedAndKnownRangesNeedNoProbe() =
         runBlocking {
             Settings.replaceSharedForTest(Settings(MapSettings()))
+            Settings.shared.downloadLocation = AudioCacheManager.LOCATION_INTERNAL
             val context = RuntimeEnvironment.getApplication()
             val database = Room.inMemoryDatabaseBuilder(context, MusicDatabase::class.java).setDriver(AndroidSQLiteDriver()).build()
             val bytes = ByteArray(4096) { (it % 251).toByte() }
@@ -155,6 +156,7 @@ class AudioCachePromotionTest {
     fun completeMatchingCachePublishesDownloadWithoutNetwork() =
         runBlocking {
             Settings.replaceSharedForTest(Settings(MapSettings()))
+            Settings.shared.downloadLocation = AudioCacheManager.LOCATION_INTERNAL
             val context = RuntimeEnvironment.getApplication()
             val database = Room.inMemoryDatabaseBuilder(context, MusicDatabase::class.java).setDriver(AndroidSQLiteDriver()).build()
             val source = File(context.cacheDir, "promotion-source.cache")

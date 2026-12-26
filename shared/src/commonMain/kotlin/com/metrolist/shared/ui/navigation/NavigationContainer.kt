@@ -41,6 +41,9 @@ class NavigationContainerState {
     internal val albumArtworkVisibility = mutableStateMapOf<String, Boolean>()
     internal var pendingPopup: NavigationPopupOrigin? = null
 
+    /** Álbum cuya portada grande está a la vista; mientras sea null, la portada está en su tarjeta. */
+    internal var portadaAbierta by mutableStateOf<String?>(null)
+
     internal fun takePopupSource(): NavigationPopupOrigin? = pendingPopup.also { pendingPopup = null }
 
     internal fun navigate(
@@ -50,7 +53,12 @@ class NavigationContainerState {
         input.reset()
         if (change.isPop) {
             val album = change.source as? Screen.Album
-            album?.artworkSource?.let { albumArtworkVisibility.remove(albumArtworkKey(album.id, it)) }
+            album?.artworkSource?.let {
+                // La tarjeta sigue armada debajo; si ya no existe, ella misma se borró de la lista al salir.
+                portadaAbierta = albumArtworkKey(album.id, it)
+            }
+        } else if (change.destination is Screen.Album) {
+            portadaAbierta = null
         }
         if (!change.isPop && (!reuseOrigin || change.destination !in pageOrigins)) {
             pageOrigins[change.destination] = pendingPageOrigin ?: TransformOrigin.Center
@@ -75,6 +83,12 @@ class NavigationContainerState {
             val key = album.artworkSource?.let { albumArtworkKey(album.id, it) }
             return edge.pattern.takeIf { key != null && albumArtworkVisibility[key] == true } ?: NavigationPattern.Default
         }
+}
+
+/** Si se está volviendo del álbum de esta portada. */
+internal fun NavigationContainerState.vuelveA(key: String): Boolean {
+    val album = change?.takeIf { it.isPop }?.source as? Screen.Album ?: return false
+    return album.artworkSource?.let { albumArtworkKey(album.id, it) } == key
 }
 
 /** Si esta portada es la que vuela en el cambio de pantalla actual, y no cualquier otra tarjeta. */

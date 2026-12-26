@@ -5,35 +5,50 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.TargetBasedAnimation
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.material3.MotionScheme
 import androidx.compose.ui.graphics.TransformOrigin
+import com.metrolist.shared.ui.motion.Motion
+import com.metrolist.shared.ui.motion.trasArmar
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class NavigationMotionTest {
+    // G-Flow: las páginas se empujan como en iOS. Compose compara los deslizamientos por su función, que
+    // nunca es igual a otra, así que se comprueba lo que se ve: hay movimiento y qué pantalla va encima.
     @Test
-    fun pagesScaleAndFadeTogetherWithTheFastThemeSpecs() {
+    fun pagesPushOverThePreviousOneAndPopRevealsItFromBelow() {
         for (scheme in listOf(MotionScheme.expressive(), MotionScheme.standard())) {
             val motion = NavigationMotion(scheme)
-            val transform = motion.transition()
-            assertEquals(
-                scaleIn(scheme.fastSpatialSpec(), initialScale = 0.96f) + fadeIn(scheme.fastEffectsSpec()),
-                transform.targetContentEnter,
-            )
-            assertEquals(
-                scaleOut(scheme.fastSpatialSpec(), targetScale = 0.96f) + fadeOut(scheme.fastEffectsSpec()),
-                transform.initialContentExit,
-            )
-            assertEquals(transform.targetContentEnter, motion.transition(origin = TransformOrigin(0.1f, 0.8f)).targetContentEnter)
-            assertEquals(transform.targetContentEnter, motion.predictiveBackTransition().targetContentEnter)
-            assertEquals(transform.initialContentExit, motion.predictiveBackTransition().initialContentExit)
+            val push = motion.transition()
+            val pop = motion.transition(isPop = true)
+            val scrub = motion.predictiveBackTransition()
+            for (transform in listOf(push, pop, scrub)) {
+                assertNotEquals(EnterTransition.None, transform.targetContentEnter)
+                assertNotEquals(ExitTransition.None, transform.initialContentExit)
+            }
+            assertEquals(1f, push.targetContentZIndex)
+            assertEquals(-1f, pop.targetContentZIndex)
+            assertEquals(-1f, scrub.targetContentZIndex)
         }
+    }
+
+    @Test
+    fun tabsNeverShowThePreviousOneOverTheNew() {
+        val tab = NavigationMotion(MotionScheme.expressive()).tabTransition()
+        assertEquals(fadeIn(tween(Motion.FADE_MS, easing = Motion.EaseOut), initialAlpha = 0.85f), tab.targetContentEnter)
+        assertEquals(fadeOut(snap()), tab.initialContentExit)
+        val disabled = NavigationMotion(MotionScheme.expressive(), enabled = false).tabTransition()
+        assertEquals(EnterTransition.None, disabled.targetContentEnter)
+        assertEquals(ExitTransition.None, disabled.initialContentExit)
     }
 
     @Test
@@ -137,14 +152,18 @@ class NavigationMotionTest {
     fun expressivePagesReverseTheSameSourceScaleForPopAndScrub() {
         val origin = TransformOrigin(0.2f, 0.7f)
         val motion = NavigationMotion(MotionScheme.standard())
-        val spatial = MotionScheme.expressive().defaultSpatialSpec<Float>()
+        val spatial = Motion.scheme.defaultSpatialSpec<Float>()
+        // Al tocar se espera a que la pantalla esté armada; el gesto atrás sigue al dedo sin espera.
+        val held = spatial.trasArmar()
+        val heldEffects = motion.effectsSpec.trasArmar()
         val push = motion.transition(NavigationPattern.Expressive, origin = origin)
         val pop = motion.transition(NavigationPattern.Expressive, isPop = true, origin = origin)
-        assertEquals(scaleIn(spatial, initialScale = 0.8f, transformOrigin = origin) + fadeIn(motion.effectsSpec), push.targetContentEnter)
-        assertEquals(scaleOut(spatial, targetScale = 0.8f, transformOrigin = origin) + fadeOut(motion.effectsSpec), pop.initialContentExit)
+        assertEquals(scaleIn(held, initialScale = 0.8f, transformOrigin = origin) + fadeIn(heldEffects), push.targetContentEnter)
+        assertEquals(scaleOut(held, targetScale = 0.8f, transformOrigin = origin) + fadeOut(heldEffects), pop.initialContentExit)
         val scrub = motion.predictiveBackTransition(NavigationPattern.Expressive, origin)
-        assertEquals(pop.targetContentEnter, scrub.targetContentEnter)
-        assertEquals(pop.initialContentExit, scrub.initialContentExit)
+        assertEquals(scaleIn(held, initialScale = 0.96f, transformOrigin = origin) + fadeIn(heldEffects), pop.targetContentEnter)
+        assertEquals(scaleIn(spatial, initialScale = 0.96f, transformOrigin = origin) + fadeIn(motion.effectsSpec), scrub.targetContentEnter)
+        assertEquals(scaleOut(spatial, targetScale = 0.8f, transformOrigin = origin) + fadeOut(motion.effectsSpec), scrub.initialContentExit)
         val disabled = NavigationMotion(MotionScheme.expressive(), enabled = false)
         assertEquals(EnterTransition.None, disabled.transition(NavigationPattern.Expressive).targetContentEnter)
         assertEquals(ExitTransition.None, disabled.predictiveBackTransition(NavigationPattern.Expressive).initialContentExit)

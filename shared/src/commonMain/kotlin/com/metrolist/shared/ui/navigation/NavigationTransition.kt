@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import com.metrolist.shared.ui.motion.Motion
+import com.metrolist.shared.ui.motion.trasArmar
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
@@ -84,20 +85,21 @@ class NavigationMotion internal constructor(
         if (!enabled) {
             EnterTransition.None togetherWith ExitTransition.None
         } else if (pattern == NavigationPattern.Expressive) {
-            val spatial = Motion.scheme.defaultSpatialSpec<Float>()
+            val spatial = Motion.scheme.defaultSpatialSpec<Float>().let { if (gesture) it else it.trasArmar() }
+            val effects = if (gesture) effectsSpec else effectsSpec.trasArmar()
             val enterScale = if (!isPop) 0.8f else 0.96f
             val exitScale = if (isPop) 0.8f else 0.96f
-            (scaleIn(spatial, initialScale = enterScale, transformOrigin = origin) + fadeIn(effectsSpec))
-                .togetherWith(scaleOut(spatial, targetScale = exitScale, transformOrigin = origin) + fadeOut(effectsSpec))
+            (scaleIn(spatial, initialScale = enterScale, transformOrigin = origin) + fadeIn(effects))
+                .togetherWith(scaleOut(spatial, targetScale = exitScale, transformOrigin = origin) + fadeOut(effects))
         } else {
             // G-Flow (Fase 2, parte C): empujar y regresar como en iOS. La pantalla nueva entra
             // desde la derecha y la de abajo se corre un tercio a la izquierda. Durante el gesto de
             // atrás todo va lineal para que la pantalla siga al dedo 1:1; al soltar, el avance
             // restante lo anima PushPop (ver PredictiveNavigationContent).
             val slide: FiniteAnimationSpec<IntOffset> =
-                if (gesture) tween(GESTURE_SPAN_MS, easing = LinearEasing) else Motion.pushPop(IntOffset(1, 1))
+                if (gesture) tween(GESTURE_SPAN_MS, easing = LinearEasing) else Motion.pushPop(IntOffset(1, 1)).trasArmar()
             val fade: FiniteAnimationSpec<Float> =
-                if (gesture) tween(GESTURE_SPAN_MS, easing = LinearEasing) else Motion.smoothEffect()
+                if (gesture) tween(GESTURE_SPAN_MS, easing = LinearEasing) else Motion.smoothEffect<Float>().trasArmar()
             if (isPop) {
                 (slideInHorizontally(slide) { -it / 3 } + fadeIn(fade))
                     .togetherWith(slideOutHorizontally(slide) { it })

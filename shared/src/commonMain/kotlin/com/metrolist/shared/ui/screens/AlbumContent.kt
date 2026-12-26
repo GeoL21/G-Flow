@@ -9,6 +9,10 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.navigation.rememberPantallaAsentada
+import com.metrolist.shared.ui.motion.Motion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -143,6 +147,9 @@ fun AlbumContent(
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
+    // G-Flow: las canciones entran con un fundido cuando la pantalla ya llegó a su sitio.
+    val asentada = rememberPantallaAsentada()
+    val aparicion = animateFloatAsState(if (asentada) 1f else 0f, Motion.fadeIn(), label = "canciones")
     var sort by remember(album.id) { mutableStateOf(PlaylistSongSort.ORIGINAL) }
     var sortDirection by remember(album.id) { mutableStateOf(SortDirection.ASCENDING) }
     var isSearchOpen by remember(album.id, searchAvailable) {
@@ -522,7 +529,7 @@ fun AlbumContent(
                                         )
                                     }
                                 }
-                            } else {
+                            } else if (asentada) {
                                 itemsIndexed(displayedSongs, key = {
                                     index,
                                     song,
@@ -534,7 +541,10 @@ fun AlbumContent(
                                         GroupedListItem(
                                             index = index,
                                             count = displayedSongs.size,
-                                            modifier = itemModifier.padding(horizontal = CollectionHeaderHorizontalPadding),
+                                            modifier =
+                                                itemModifier
+                                                    .graphicsLayer { alpha = aparicion.value }
+                                                    .padding(horizontal = CollectionHeaderHorizontalPadding),
                                             isCurrent = playback.isCurrent,
                                         ) {
                                             SongListItem(
@@ -557,10 +567,10 @@ fun AlbumContent(
                                 }
                             }
 
-                            if (paginationContent != null) {
+                            if (paginationContent != null && (asentada || displayedSongs.isEmpty())) {
                                 item(key = "pagination") { paginationContent() }
                             }
-                            if (otherVersions.isNotEmpty() && effectiveQuery.isBlank()) {
+                            if (asentada && otherVersions.isNotEmpty() && effectiveQuery.isBlank()) {
                                 item(key = "other_versions_title") {
                                     Box(itemModifier) {
                                         Text(

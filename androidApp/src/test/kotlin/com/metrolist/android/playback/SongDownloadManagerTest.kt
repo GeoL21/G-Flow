@@ -203,6 +203,7 @@ class SongDownloadManagerTest {
     fun cancelDuringPublicationRemovesTheCommittedDownloadBeforeReleasingTheTask() =
         runBlocking {
             Settings.replaceSharedForTest(Settings(MapSettings()))
+            Settings.shared.downloadLocation = AudioCacheManager.LOCATION_INTERNAL
             val context = notificationContext()
             val song = SongItem("cancel-publish", "Track", null, listOf(ArtistTiny(null, "Artist")), null)
             lateinit var downloads: SongDownloadManager

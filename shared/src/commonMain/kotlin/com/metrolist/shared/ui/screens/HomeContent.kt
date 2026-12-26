@@ -9,6 +9,10 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.gestures.snapping.SnapPosition
 import com.metrolist.shared.ui.motion.Motion
 import com.metrolist.shared.ui.motion.escalonado
 import com.metrolist.shared.ui.motion.AparicionEscalonada
@@ -51,9 +55,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.carousel.CarouselDefaults
-import androidx.compose.material3.carousel.CarouselItemDrawInfo
-import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -88,7 +89,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.metrolist.shared.constants.CarouselItemCornerRadius
 import com.metrolist.shared.constants.CarouselItemSize
 import com.metrolist.shared.constants.CarouselItemSpacing
 import com.metrolist.shared.constants.GridScreenPadding
@@ -748,6 +748,11 @@ private fun HomeShelfHeader(
     Spacer(Modifier.height(10.dp))
 }
 
+/** Tarjetas que caben a lo ancho del teléfono: se preparan antes de que la fila entre en pantalla. */
+private const val TARJETAS_A_LA_VISTA = 4
+
+@OptIn(ExperimentalFoundationApi::class)
+@Suppress("DEPRECATION")
 @Composable
 private fun HomeCarouselShelf(
     shelf: HomeShelf,
@@ -762,44 +767,39 @@ private fun HomeCarouselShelf(
     isWide: Boolean = false,
 ) {
     val imageSize = CarouselItemSize
-    val state = rememberCarouselState { shelf.items.size }
-    val primero = remember(state) { state.currentItem }
-    val completa = rememberSegundoCuadro()
+    // G-Flow: fila de tarjetas de tamaño fijo. El carrusel de Material recalculaba la máscara y el texto de
+    // cada tarjeta al moverse, y se armaba entero de golpe; la fila se prepara tarjeta por tarjeta.
+    val state = rememberLazyListState(prefetchStrategy = remember { LazyListPrefetchStrategy(TARJETAS_A_LA_VISTA) })
     DesktopHorizontalScrollControls(state) {
-        // Material 3 1.13 defaults to one item per fling; keep momentum with snapping.
-        val carouselFling = CarouselDefaults.multiBrowseFlingBehavior(state)
-        HorizontalMultiBrowseCarousel(
+        val flingBehavior = rememberSnapFlingBehavior(state, SnapPosition.Start)
+        LazyRow(
             state = state,
-            flingBehavior = carouselFling,
-            preferredItemWidth = imageSize,
-            itemSpacing = CarouselItemSpacing,
-            contentPadding = PaddingValues(0.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (isWide) 24.dp else 16.dp)
-                    .clip(RoundedCornerShape(CarouselItemCornerRadius))
-                    .carouselScroll(state, carouselFling),
-        ) { index ->
-            // El primero le da el alto a la fila; los demás llegan un cuadro después.
-            if (index != primero && !completa.value) return@HorizontalMultiBrowseCarousel
-            val item = shelf.items[index]
-            CarouselItem(
-                item,
-                imageSize,
-                imageSize,
-                isWide,
-                isItemEnabled,
-                onItemClick,
-                onItemLongClick,
-                onArtistClick,
-                onAlbumClick,
-                onPlayAlbum,
-                currentSongId,
-                isPlaying,
-                carouselItemDrawInfo,
-                Modifier.maskClip(carouselArtworkShape(item)),
-            )
+            flingBehavior = flingBehavior,
+            horizontalArrangement = Arrangement.spacedBy(CarouselItemSpacing),
+            contentPadding = PaddingValues(horizontal = if (isWide) 24.dp else 16.dp),
+            modifier = Modifier.fillMaxWidth().carouselScroll(state, flingBehavior),
+        ) {
+            itemsIndexed(
+                items = shelf.items,
+                key = { index, item -> item.homeKey(shelf.key, index) },
+                contentType = { _, item -> item::class },
+            ) { _, item ->
+                CarouselItem(
+                    item,
+                    imageSize,
+                    imageSize,
+                    isWide,
+                    isItemEnabled,
+                    onItemClick,
+                    onItemLongClick,
+                    onArtistClick,
+                    onAlbumClick,
+                    onPlayAlbum,
+                    currentSongId,
+                    isPlaying,
+                    enFila = true,
+                )
+            }
         }
     }
 }
@@ -818,11 +818,10 @@ private fun CarouselItem(
     onPlayAlbum: ((AlbumItem) -> Unit)?,
     currentSongId: State<String?>,
     isPlaying: State<Boolean>,
-    carouselItemDrawInfo: CarouselItemDrawInfo? = null,
-    artworkModifier: Modifier = Modifier,
+    enFila: Boolean = false,
 ) {
     val playback by rememberItemPlayback(item.id, currentSongId, isPlaying)
-    Box((if (carouselItemDrawInfo == null) Modifier.width(itemWidth) else Modifier.fillMaxWidth()).clipToBounds()) {
+    Box(Modifier.width(itemWidth).clipToBounds()) {
         val enabled = !item.isUnavailable && isItemEnabled(item)
         YTGridItem(
             item = item,
@@ -838,10 +837,10 @@ private fun CarouselItem(
             isPlaying = playback.isPlaying,
             enabled = enabled,
             imageSize = imageSize,
-            fillWidth = carouselItemDrawInfo != null,
-            squareArtwork = carouselItemDrawInfo != null,
-            artworkModifier = artworkModifier,
-            carouselItemDrawInfo = carouselItemDrawInfo,
+            fillWidth = enFila,
+            squareArtwork = enFila,
+            artworkModifier = if (enFila) Modifier.clip(carouselArtworkShape(item)) else Modifier,
+            aspectoCarrusel = enFila,
             contentPadding = 0.dp,
             largeText = isWide,
             clickableMetadata = isWide && !LocalIsTv.current,

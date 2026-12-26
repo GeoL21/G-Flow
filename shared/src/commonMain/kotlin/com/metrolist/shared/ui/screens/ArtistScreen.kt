@@ -9,6 +9,7 @@
 
 package com.metrolist.shared.ui.screens
 
+import com.metrolist.shared.ui.navigation.rememberPantallaAsentada
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -444,6 +445,8 @@ private fun ArtistScreenContent(
     headerVideoLayer: (@Composable (Modifier) -> Unit)? = null,
     onAppBarVisibleChange: (Boolean) -> Unit = {},
 ) {
+    // G-Flow: las secciones se arman cuando la pantalla ya llegó a su sitio.
+    val asentada = rememberPantallaAsentada()
     val page = remember(sections, sectionBrowseIds) { ArtistPageResult(sections, sectionBrowseIds) }
     val loadingText = stringResource(Res.string.loading)
     val topTracksSection = remember(page) { page.topTracksSection }
@@ -544,7 +547,7 @@ private fun ArtistScreenContent(
                 )
             }
 
-            if (isPlaceholder) {
+            if (isPlaceholder || !asentada) {
                 item(key = "artist_loading_sections", contentType = "loading") {
                     ArtistLoadingSections(isWide, isMedium)
                 }

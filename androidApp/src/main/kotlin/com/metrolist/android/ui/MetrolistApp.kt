@@ -124,7 +124,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -201,7 +200,6 @@ import com.metrolist.android.ui.components.DesktopCaptionBar
 import com.metrolist.android.ui.components.DesktopMiniPlayerHeight
 import com.metrolist.android.ui.components.MiniPlayer
 import com.metrolist.android.ui.components.calculateMiniPlayerInsets
-import com.metrolist.android.ui.components.calculateNavigationContentInset
 import com.metrolist.android.ui.components.shouldUseDesktopCaption
 import com.metrolist.android.ui.components.shouldUseDesktopMiniPlayer
 import com.metrolist.android.ui.player.AndroidPlayerPlatform
@@ -876,8 +874,8 @@ fun MetrolistApp(
 
         // Reserve navigation space while system bars return from immersive playback.
         val navigationBarBottomPadding = WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
-        val density = LocalDensity.current
-        var navigationBarContentInset by remember(navigationSuiteType, useFloatingNavBar) { mutableStateOf(0.dp) }
+        // G-Flow: alto fijo de la barra acoplada. La barra se desliza por encima; nada cambia de tamaño con ella.
+        var alturaBarra by remember(navigationSuiteType, useFloatingNavBar) { mutableStateOf(0.dp) }
         var floatingNavBarHeight by remember(navigationSuiteType, useFloatingNavBar) { mutableStateOf(0.dp) }
         val safeBottomPadding =
             maxOf(
@@ -905,9 +903,12 @@ fun MetrolistApp(
             when {
                 !hasBottomNavigation -> 0.dp
                 useFloatingNavBar -> floatingNavBarHeight
-                else -> navigationBarContentInset
+                else -> if (shouldShowNavigationBar) alturaBarra else 0.dp
             }
         val navigationConsumesSpace = hasBottomNavigation && !useFloatingNavBar
+        // G-Flow: lo que las pestañas le dejan a la barra. No cambia al abrir un detalle encima.
+        val huecoBarra =
+            if (!navigationConsumesSpace || (navigationState.topLevelRoute == Screen.Search && searchResultsVisible)) 0.dp else alturaBarra
         val miniPlayerHeight =
             if (useDesktopMiniPlayer) {
                 DesktopMiniPlayerHeight
@@ -1140,7 +1141,18 @@ fun MetrolistApp(
                         }
                     }
                     val calculateFloatingActionsBottomInset by rememberUpdatedState {
-                        if (shouldShowMiniPlayer) {
+                        if (navigationConsumesSpace) {
+                            // G-Flow: estos botones solo están en las pestañas, cuyo hueco para la barra es fijo. Seguir a
+                            // la barra mientras aparece rehacía la pestaña en cada cuadro al volver de un detalle.
+                            val inset = if (huecoBarra > 0.dp) visibleMiniPlayerContentInset else hiddenMiniPlayerContentInset
+                            val minimo = (hiddenMiniPlayerBottomOffset - huecoBarra).coerceAtLeast(0.dp)
+                            if (shouldShowMiniPlayer) {
+                                val porSubir = playerBottomSheetState.collapsedBound - playerBottomSheetState.value
+                                (inset - porSubir.coerceAtLeast(0.dp)).coerceAtLeast(minimo)
+                            } else {
+                                inset
+                            }
+                        } else if (shouldShowMiniPlayer) {
                             (miniPlayerContentInset() - (miniPlayerCollapsedBound - playerBottomSheetState.value).coerceAtLeast(0.dp))
                                 .coerceAtLeast(floatingActionsMinInset)
                         } else {
@@ -1459,6 +1471,7 @@ fun MetrolistApp(
                                 onFloatingNavigationOccupiedHeightChanged = {
                                     floatingNavBarHeight = it
                                 },
+                                onDockedNavigationHeight = { alturaBarra = it },
                                 selectedItemFocusRequester = selectedRailFocusRequester,
                                 bottomExitFocusRequester =
                                     if (shouldRenderMiniPlayer) {
@@ -1498,15 +1511,9 @@ fun MetrolistApp(
                                         ),
                             ) {
                                 Column(
-                                    // Measure the full content slot before the import card and top inset reduce the scaffold.
                                     Modifier
                                         .fillMaxSize()
-                                        .onSizeChanged { size ->
-                                            if (hasBottomNavigation && !useFloatingNavBar) {
-                                                navigationBarContentInset =
-                                                    calculateNavigationContentInset(maxHeight, with(density) { size.height.toDp() })
-                                            }
-                                        }.then(
+                                        .then(
                                             if (activeImport != null) {
                                                 Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                                             } else {
@@ -1792,7 +1799,10 @@ fun MetrolistApp(
                                                                 entryProvider = navEntryProvider,
                                                                 sceneState = sceneState,
                                                                 gesto = backState.transitionState,
-                                                                modifier = if (useDesktopUi) Modifier.widthIn(max = DesktopContentMaxWidth) else Modifier,
+                                                                modifier =
+                                                                    (if (useDesktopUi) Modifier.widthIn(max = DesktopContentMaxWidth) else Modifier)
+                                                                        // Siempre el mismo hueco para la barra, también debajo de un detalle.
+                                                                        .padding(bottom = huecoBarra),
                                                             )
                                                             NavDisplay(
                                                                 sceneState = sceneState,
@@ -1885,13 +1895,28 @@ fun MetrolistApp(
                                     .fillMaxSize()
                                     .drawWithContent {
                                         val bottomInset =
-                                            if (playerBottomSheetState.progress <= 0f) {
-                                                navigationBottomInset.toPx()
-                                            } else {
+                                            if (playerBottomSheetState.progress > 0f) {
                                                 0f
+                                            } else if (navigationConsumesSpace) {
+                                                alturaBarra.toPx() * navigationVisibilityProgress.value
+                                            } else {
+                                                navigationBottomInset.toPx()
                                             }
                                         clipRect(bottom = (size.height - bottomInset).coerceAtLeast(0f)) {
                                             this@drawWithContent.drawContent()
+                                        }
+                                    }.graphicsLayer {
+                                        // G-Flow: el mini reproductor cambia de sitio una sola vez y esta capa lo lleva hasta
+                                        // ahí al paso de la barra, sin recolocar la hoja en cada cuadro.
+                                        val acompana =
+                                            navigationConsumesSpace && shouldRenderMiniPlayer && !playerBottomSheetState.isDismissed
+                                        if (acompana) {
+                                            val conBarra = (alturaBarra - safeBottomPadding).coerceAtLeast(0.dp)
+                                            val destino =
+                                                miniPlayerHeight + hiddenMiniPlayerBottomOffset + conBarra * navigationVisibilityProgress.value
+                                            translationY =
+                                                (playerBottomSheetState.collapsedBound - destino).toPx() *
+                                                (1f - playerBottomSheetState.progress.coerceIn(0f, 1f))
                                         }
                                     }.then(
                                         if (!isAndroidTv ||

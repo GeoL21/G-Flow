@@ -62,6 +62,7 @@ class DownloadedArtworkTest {
     @Before
     fun setUp() {
         Settings.replaceSharedForTest(Settings(MapSettings()))
+        Settings.shared.downloadLocation = AudioCacheManager.LOCATION_INTERNAL
         Settings.shared.maxImageCacheSize = 0
         database = Room.inMemoryDatabaseBuilder(context, MusicDatabase::class.java).setDriver(AndroidSQLiteDriver()).build()
         loader =

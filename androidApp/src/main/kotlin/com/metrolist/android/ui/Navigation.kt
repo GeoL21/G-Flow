@@ -128,6 +128,7 @@ fun MetrolistNavigationScaffold(
     onSearchLongClick: () -> Unit,
     floatingNavigation: Boolean = false,
     onFloatingNavigationOccupiedHeightChanged: (Dp) -> Unit = {},
+    onDockedNavigationHeight: ((Dp) -> Unit)? = null,
     modifier: Modifier = Modifier,
     selectedItemFocusRequester: FocusRequester = FocusRequester.Default,
     bottomExitFocusRequester: FocusRequester = FocusRequester.Default,
@@ -217,6 +218,8 @@ fun MetrolistNavigationScaffold(
         navigationVisible = navigationVisible,
         floatingNavigation = useFloatingNavigation,
         onFloatingNavigationOccupiedHeightChanged = onFloatingNavigationOccupiedHeightChanged,
+        onDockedNavigationHeight = onDockedNavigationHeight,
+        dockedNavigationColor = containerColor,
         floatingSeparateKey = Screen.Search.takeIf { it in screens },
         navigationSuiteType = navigationSuiteType,
         navigationSuiteColors =

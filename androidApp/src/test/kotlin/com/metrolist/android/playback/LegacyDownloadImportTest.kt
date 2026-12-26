@@ -450,6 +450,7 @@ class LegacyDownloadImportTest {
         test: suspend (SimpleCache, SimpleCache, StandaloneDatabaseProvider, MusicDatabase, AudioCacheManager) -> Unit,
     ) = runBlocking {
         Settings.replaceSharedForTest(Settings(MapSettings()))
+        Settings.shared.downloadLocation = AudioCacheManager.LOCATION_INTERNAL
         val context = RuntimeEnvironment.getApplication()
         val directories = listOf("download", "exoplayer", "legacy-audio", "audio_cache", "downloads").map { File(context.filesDir, it) }
         directories.forEach { it.deleteRecursively() }

@@ -489,6 +489,8 @@ fun YTGridItem(
     showAlbumYear: Boolean = false,
     artwork: AlbumArtworkSource? = null,
     showDurationBadge: Boolean = false,
+    // G-Flow: tarjeta de tamaño fijo con el aspecto de la de carrusel, sin su máscara.
+    aspectoCarrusel: Boolean = carouselItemDrawInfo != null,
 ) {
     val itemEnabled = enabled && !item.isUnavailable
     val pageArtwork = artwork ?: rememberAlbumArtworkSource(item, onClick)
@@ -499,8 +501,8 @@ fun YTGridItem(
             lineHeight = if (largeText) 16.sp else 12.sp,
             fontWeight = FontWeight.Medium,
         )
-    val artworkCornerRadius = if (carouselItemDrawInfo == null) uiEnhanced(ThumbnailCornerRadius, 12.dp) else CarouselItemCornerRadius
-    val inset = if (carouselItemDrawInfo == null) gridCellInset() else 0.dp
+    val artworkCornerRadius = if (aspectoCarrusel) CarouselItemCornerRadius else uiEnhanced(ThumbnailCornerRadius, 12.dp)
+    val inset = if (aspectoCarrusel) 0.dp else gridCellInset()
     val artworkSize = (imageSize - inset * 2).coerceAtLeast(0.dp)
     val shape =
         imageShape
@@ -554,7 +556,7 @@ fun YTGridItem(
                         .then(imageModifier)
                         .clipToBounds()
                         .then(
-                            if (pageArtwork == null && (item !is ArtistItem || carouselItemDrawInfo == null)) {
+                            if (pageArtwork == null && (item !is ArtistItem || !aspectoCarrusel)) {
                                 Modifier.clip(shape)
                             } else {
                                 Modifier
