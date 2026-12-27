@@ -151,6 +151,29 @@ class ContentRegionLocaleTest {
     }
 
     @Test
+    fun losPaisesQueYouTubeRechazaUsanEstadosUnidos() {
+        val settings = freshSettings()
+        for (pais in listOf("CU", "HT", "CN", "AD", "")) {
+            GlobalYouTube.applyContentRegion("SYSTEM", "SYSTEM", pais, "es", settings)
+            assertEquals(YouTubeLocale(gl = "US", hl = "es"), GlobalYouTube.innerTube.locale, pais)
+        }
+        // También si lo eligió a mano, y sin cambiarle su ajuste.
+        settings.contentCountry = "CU"
+        GlobalYouTube.applyContentRegion(settings.contentCountry, "SYSTEM", "CO", "es", settings)
+        assertEquals("US", GlobalYouTube.innerTube.locale.gl)
+        assertEquals("CU", settings.contentCountry)
+    }
+
+    @Test
+    fun losPaisesAtendidosNoCambian() {
+        val settings = freshSettings()
+        for (pais in listOf("CO", "MX", "VE", "ES", "AR", "US")) {
+            GlobalYouTube.applyContentRegion("SYSTEM", "SYSTEM", pais, "es", settings)
+            assertEquals(pais, GlobalYouTube.innerTube.locale.gl)
+        }
+    }
+
+    @Test
     fun validSavedCountryRemainsIndependentOfSystemRegion() {
         val settings = freshSettings().apply { contentCountry = "NL" }
 

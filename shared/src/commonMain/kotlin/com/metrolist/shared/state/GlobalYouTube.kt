@@ -104,7 +104,7 @@ object GlobalYouTube {
         if (contentCountry != SYSTEM && !validContentCountry) {
             settings.contentCountry = SYSTEM
         }
-        val resolvedGl = if (validContentCountry) contentCountry else systemCountry
+        val resolvedGl = paisParaYouTube(if (validContentCountry) contentCountry else systemCountry)
 
         if (resolvedGl != settings.lastResolvedContentCountry && !settings.credentialsPending) {
             settings.lastResolvedContentCountry = resolvedGl
